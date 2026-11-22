@@ -189,6 +189,12 @@ class CompraIntegrationTest {
 				.andExpect(status().isOk())
 				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
 						.string("Access-Control-Allow-Origin", "http://localhost:5173"));
+		mockMvc.perform(options("/api/v1/productos")
+				.header("Origin", "http://127.0.0.1:5173")
+				.header("Access-Control-Request-Method", "GET"))
+				.andExpect(status().isOk())
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+						.string("Access-Control-Allow-Origin", "http://127.0.0.1:5173"));
 		mockMvc.perform(options("/api/v1/compras")
 				.header("Origin", "https://evil.example")
 				.header("Access-Control-Request-Method", "POST"))

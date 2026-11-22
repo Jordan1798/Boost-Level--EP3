@@ -147,7 +147,7 @@ Las respuestas de error usan el mismo DTO:
 
 ## Variables de entorno
 
-`application.properties` consume estas variables. `.env.example` contiene únicamente valores de muestra; configura valores reales fuera del repositorio.
+`application.properties` consume estas variables. `.env.example` contiene únicamente valores de muestra; configura valores reales fuera del repositorio. En desarrollo CORS permite `http://localhost:5173` y `http://127.0.0.1:5173`, porque Vite anuncia por defecto la segunda dirección.
 
 | Variable | Uso |
 |---|---|
@@ -156,10 +156,71 @@ Las respuestas de error usan el mismo DTO:
 | `DB_USERNAME` | Usuario PostgreSQL. |
 | `DB_PASSWORD` | Contraseña PostgreSQL; requerida, no se guarda en el código. |
 | `JWT_SECRET` | Clave HS256 codificada en Base64, mínimo 32 bytes. Mantén el mismo valor entre réplicas/despliegues para conservar sesiones. |
-| `CORS_ALLOWED_ORIGINS` | Orígenes web exactos separados por coma. Default de desarrollo: `http://localhost:5173`. |
+| `CORS_ALLOWED_ORIGINS` | Orígenes web exactos separados por coma. Default de desarrollo: `http://localhost:5173,http://127.0.0.1:5173`. |
 | `FLYWAY_ENABLED` | Flyway permanece desactivado por defecto. Habilítalo solo para una ejecución de migración planificada y con el historial de esquema revisado. Hibernate usa `ddl-auto=none`. |
 | `BOOSTLEVEL_BOOTSTRAP_ADMIN_ENABLED` | Default `false`. Solo para provisionar el primer ADMIN; desactívalo inmediatamente tras el arranque. |
 | `BOOTSTRAP_ADMIN_RUN`, `BOOTSTRAP_ADMIN_NOMBRE`, `BOOTSTRAP_ADMIN_APELLIDOS`, `BOOTSTRAP_ADMIN_CORREO`, `BOOTSTRAP_ADMIN_FECHA_NACIMIENTO`, `BOOTSTRAP_ADMIN_REGION`, `BOOTSTRAP_ADMIN_COMUNA`, `BOOTSTRAP_ADMIN_DIRECCION`, `BOOTSTRAP_ADMIN_PASSWORD` | Requeridas únicamente durante el provisionamiento inicial activado. Gestiona la contraseña en el almacén de secretos y no la publiques. |
+
+## Ejecución local integrada contra Supabase
+
+Abre dos terminales PowerShell. En el backend, utiliza los datos de conexión **Session pooler** que muestra `Connect` en el panel del proyecto Supabase Boost-Level. Sustituye `<HOST_POOLER>` y `<PROJECT_REF>` localmente por el host y el identificador de proyecto; no los publiques. El formato del usuario pooler es `postgres.<PROJECT_REF>`. El proceso usa TLS con `sslmode=require`. Flyway y el provisionador del primer ADMIN quedan apagados para impedir migraciones o altas accidentales al iniciar la aplicación.
+
+En la **Terminal 1 — backend**:
+
+```powershell
+Set-Location 'C:\Users\jorda\OneDrive\Desktop\Backend-Boost-Level'
+$env:JAVA_HOME = 'C:\Users\jorda\.jdks\ms-21.0.11'
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
+java -version
+$env:PORT = '8080'
+$env:DB_URL = 'jdbc:postgresql://<HOST_POOLER>:6543/postgres?sslmode=require'
+$env:DB_USERNAME = 'postgres.<PROJECT_REF>'
+$env:FLYWAY_ENABLED = 'false'
+$env:BOOSTLEVEL_BOOTSTRAP_ADMIN_ENABLED = 'false'
+$env:CORS_ALLOWED_ORIGINS = 'http://localhost:5173,http://127.0.0.1:5173'
+$secure = Read-Host 'Contraseña de Supabase' -AsSecureString
+$ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+try { $env:DB_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr) }
+finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
+$secure = Read-Host 'JWT_SECRET Base64 (la clave estable del entorno local)' -AsSecureString
+$ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+try { $env:JWT_SECRET = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr) }
+finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
+.\mvnw.cmd spring-boot:run
+```
+
+Usa el `JWT_SECRET` local estable que tengas provisionado para esta aplicación; debe ser una clave Base64 de al menos 32 bytes y mantenerse igual entre reinicios locales para renovar las sesiones creadas en este entorno. La contraseña se solicita sin mostrarla ni incluirla en el historial de comandos. No pegues valores secretos en esta guía ni en el chat.
+
+En la **Terminal 2 — frontend**:
+
+```powershell
+Set-Location 'C:\Users\jorda\OneDrive\Desktop\Backend-Boost-Level\Contexto-Boost-Level-EP3\01_Frontend_EP2\Boost_Level_Frontend'
+node --version
+npm ci
+$env:VITE_API_BASE_URL = 'http://localhost:8080/api/v1'
+npm run dev
+```
+
+Abre la URL que anuncie Vite, actualmente `http://127.0.0.1:5173`. `src/main.jsx` activa explícitamente `apiMode` para tienda y sesión; el repositorio limpia los datos de catálogo demo antes del primer render. `src/api/http.js` toma `VITE_API_BASE_URL` y el interceptor adjunta Bearer y renueva el access token. No existe fallback a la autenticación demo en el punto de entrada de la aplicación.
+
+Comprueba el estado del backend en `http://localhost:8080/swagger-ui/index.html` y `http://localhost:8080/v3/api-docs`. La URL de Axios termina en `/api/v1`; los controladores agregan rutas como `/productos`, `/auth/login` y `/compras`. `CorsConfig` acepta solo los orígenes explícitos listados arriba, incluidos los dos hostnames locales; la prueba de integración ejecuta preflight para ambos y rechaza un origen externo. Las pruebas de CORS usan H2; no equivalen a una prueba de conexión del navegador contra Supabase.
+
+## Lista de pruebas manuales desde React
+
+Realiza estas comprobaciones con cuentas y productos de prueba autorizados. Catálogo, roles y lectura no deberían modificar el esquema. Para probar escritura/compras contra la base compartida, prepara productos y stock desechables: CRUD puede crear o dar de baja lógicamente filas y una compra aprobada descuenta stock. No pruebes con productos reales importantes. Las pruebas automatizadas no hicieron escrituras en Supabase y este procedimiento no ejecuta migraciones.
+
+1. **Arranque y API**: confirma que Java informa versión 21, Spring Boot escucha en `8080`, Swagger abre, React carga en `127.0.0.1:5173` y la consola del navegador no muestra errores CORS. En Network, verifica `GET /api/v1/categorias` y `GET /api/v1/productos` con `200` y respuestas procedentes de la API.
+2. **Catálogo y modo API**: recarga la página, busca/filtra categorías, abre detalle de producto y revisa ofertas y stock. Deben aparecer solo datos del backend, sin el catálogo de demostración EP2 si una llamada falla.
+3. **Login/registro**: inicia sesión con cuentas de prueba ya existentes para cada rol. Verifica rechazo de contraseña incorrecta y validaciones de registro. No uses ni compartas contraseñas reales en capturas. Inspecciona `sessionStorage`: access token, refresh token y perfil mínimo; en `localStorage` no deben guardarse tokens.
+4. **CLIENTE**: confirma acceso a perfil, carrito, checkout e historial propio. Comprueba que la UI impide entrar al panel administrativo y que una llamada protegida a recursos de otros usuarios responde `403` o `404` según la ruta.
+5. **ADMIN**: en el panel, lista y administra productos, categorías y usuarios con registros de prueba. Prueba crear, editar y baja lógica (confirmando el estado inactivo); verifica errores de validación y duplicados. Confirma que no se exponen hashes ni campos de contraseña. No desactives el último ADMIN.
+6. **VENDEDOR**: verifica lectura de catálogo administrativo y ventas confirmadas. Las opciones de edición, categorías y administración de usuarios no deben estar disponibles; prueba también la ruta directa y espera `403` desde el backend.
+7. **Compra exitosa**: compra un producto de prueba con stock suficiente. Revisa la boleta, detalle y precio histórico; confirma que el stock baja exactamente una vez y que aparece en historial del cliente o ventas administrativas. Repite la misma solicitud/idempotency key solo si el flujo de prueba permite reutilizarla y verifica que no duplica boleta ni descuento.
+8. **Compra rechazada/sin stock**: simula pago rechazado y confirma que no se crea boleta ni cambia el stock. Intenta comprar más unidades que el stock y confirma conflicto sin stock negativo.
+9. **Reglas comerciales**: prueba invitado y cliente autenticado; para el descuento Duoc usa solo cuenta `@duoc.cl` de prueba. Compara modalidad de retiro y domicilio. Valida que precio, total, descuentos y stock finales correspondan a lo calculado y respondido por backend.
+10. **Sesión persistente**: recarga con sesión iniciada; debe restaurar el perfil. Deja vencer el access token o provoca una respuesta 401 controlada y confirma renovación única con refresh token. Cierra sesión, verifica que se revocó y se eliminaron tokens de `sessionStorage`; recargar debe llevar a estado anónimo. Si el refresh fue revocado o expiró, la app debe pedir iniciar sesión.
+
+Esta lista es un procedimiento manual para el equipo. No afirma que se haya ejecutado contra Supabase: la última verificación automatizada del backend fue `clean test` con H2 y Java 21, y la del frontend fue Vitest/build.
 
 ## Despliegue en AWS
 

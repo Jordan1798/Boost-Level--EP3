@@ -18,8 +18,12 @@ export default function PerfilPage() {
   function guardar(e) {
     e.preventDefault()
     const result = servicios.guardarPerfil(datos)
-    setError(result.ok ? null : result.error)
-    if (result.ok) notificar(result, 'Perfil actualizado.')
+    const completar = (resuelto) => {
+      setError(resuelto.ok ? null : resuelto.error)
+      if (resuelto.ok) notificar(resuelto, 'Perfil actualizado.')
+    }
+    if (result && typeof result.then === 'function') void result.then(completar)
+    else completar(result)
   }
   return (
     <>

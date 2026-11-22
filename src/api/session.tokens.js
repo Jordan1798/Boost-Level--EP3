@@ -25,7 +25,9 @@ export function guardarUsuario(usuario) {
   const target = storage()
   if (!target || !usuario) return
   const previo = leerUsuario() || {}
-  target.setItem(USER_KEY, JSON.stringify({ ...previo, ...usuario }))
+  const combinado = { ...previo, ...usuario }
+  const minimo = (({ id, correo, nombre, rol, activo }) => ({ id, correo, nombre, rol, activo }))(combinado)
+  target.setItem(USER_KEY, JSON.stringify(minimo))
 }
 
 export function leerUsuario() {

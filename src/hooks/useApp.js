@@ -9,7 +9,12 @@ export default function useApp() {
   const tienda = useContext(TiendaContext)
   const sesion = useContext(SesionContext)
   const servicios = tienda.apiMode
-    ? crearServiciosApi(tienda.repo)
+    ? crearServiciosApi(tienda.repo, {
+        usuario: sesion.usuario,
+        cargarDatosApi: tienda.cargarDatosApi,
+        actualizarPrivado: tienda.actualizarPrivado,
+        actualizarSesion: sesion.actualizarSesion,
+      })
     : crearServicios(tienda.repo, { usuarioId: () => sesion.usuario?.id || null })
   function notificar(result, mensaje) {
     if (result && typeof result.then === 'function') {

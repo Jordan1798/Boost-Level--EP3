@@ -2,6 +2,7 @@ import { carritoReducer } from '../domain/carrito.reducer.js'
 import { boostLevelApi } from '../api/boostlevel.api.js'
 import { mapearVenta } from '../api/mappers.js'
 import { mensajeApi } from '../api/http.js'
+import { mapearUsuario } from '../api/mappers.js'
 
 const resultadoError = (error) => {
   const apiError = mensajeApi(error)
@@ -12,7 +13,21 @@ const resultadoError = (error) => {
   return { ok: false, error: { ...apiError, codigo } }
 }
 
-export function crearServiciosApi(repo) {
+export function crearServiciosApi(repo, {
+  usuario = null,
+  cargarDatosApi = async () => {},
+  actualizarPrivado = () => {},
+  actualizarSesion = () => {},
+} = {}) {
+  async function ejecutar(operacion) {
+    try {
+      const data = await operacion()
+      await cargarDatosApi(usuario)
+      return { ok: true, data }
+    } catch (error) {
+      return resultadoError(error)
+    }
+  }
   return {
     carrito(accion) {
       try {
@@ -32,10 +47,59 @@ export function crearServiciosApi(repo) {
       try {
         const venta = mapearVenta(await boostLevelApi.comprar(solicitud))
         repo.actualizar((estado) => ({ ...estado, carrito: [] }))
+        await cargarDatosApi(usuario)
         return { ok: true, data: venta }
       } catch (error) {
         return resultadoError(error)
       }
+    },
+    guardarProducto(datos, id = null) {
+      return ejecutar(() => id ? boostLevelApi.actualizarProducto(id, datos) : boostLevelApi.crearProducto(datos))
+    },
+    desactivarProducto(id) {
+      return ejecutar(() => boostLevelApi.desactivarProducto(id))
+    },
+    guardarCategoria(nombre, id = null) {
+      const body = { nombre: nombre.trim() }
+      return ejecutar(() => id ? boostLevelApi.actualizarCategoria(id, body) : boostLevelApi.crearCategoria(body))
+    },
+    desactivarCategoria(id) {
+      return ejecutar(() => boostLevelApi.desactivarCategoria(id))
+    },
+    guardarUsuario(datos, id = null) {
+      const payload = {
+        run: datos.run,
+        nombre: datos.nombre,
+        apellidos: datos.apellidos,
+        correo: datos.correo,
+        fechaNacimiento: datos.fechaNacimiento,
+        region: datos.region ?? datos.regionId,
+        comuna: datos.comuna ?? datos.comunaId,
+        direccion: datos.direccion,
+        rol: String(datos.rol || 'cliente').toUpperCase(),
+      }
+      if (!id) payload.password = datos.password ?? datos.claveDemo
+      else delete payload.run
+      return ejecutar(async () => {
+        const respuesta = id
+          ? await boostLevelApi.actualizarUsuario(id, payload)
+          : await boostLevelApi.crearUsuario(payload)
+        const actualizado = mapearUsuario(respuesta)
+        if (actualizado.id === usuario?.id) actualizarSesion(actualizado)
+        return actualizado
+      })
+    },
+    desactivarUsuario(id) {
+      return ejecutar(() => boostLevelApi.desactivarUsuario(id))
+    },
+    guardarPerfil(datos) {
+      return ejecutar(async () => {
+        const respuesta = await boostLevelApi.actualizarPerfil(usuario, datos)
+        const actualizado = mapearUsuario(respuesta)
+        actualizarSesion(actualizado)
+        actualizarPrivado({ usuarios: (await boostLevelApi.listarUsuariosAdmin()).map(mapearUsuario) })
+        return actualizado
+      })
     },
   }
 }

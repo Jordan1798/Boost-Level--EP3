@@ -15,8 +15,9 @@ const vacio = {
   regionId: '',
   comunaId: '',
   direccion: '',
+  rol: 'cliente',
 }
-export default function UsuarioForm({ inicial = {}, onGuardar, textoBoton, apiMode = false }) {
+export default function UsuarioForm({ inicial = {}, onGuardar, textoBoton, apiMode = false, adminMode = false }) {
   const [datos, setDatos] = useState(() => ({
     ...vacio,
     ...Object.fromEntries(Object.entries(inicial).map(([key, value]) => [key, value ?? ''])),
@@ -38,7 +39,7 @@ export default function UsuarioForm({ inicial = {}, onGuardar, textoBoton, apiMo
     ['fechaNacimiento', 'Fecha de nacimiento', 'date'],
     ['claveDemo', apiMode ? 'Contraseña (mínimo 12 caracteres)' : 'Clave de demostración', 'password', apiMode ? 72 : 10],
     ['confirmacion', apiMode ? 'Confirmar contraseña' : 'Confirmar clave', 'password', apiMode ? 72 : 10],
-  ]
+  ].filter(([key]) => !adminMode || !inicial.id || !['claveDemo', 'confirmacion'].includes(key))
   return (
     <form onSubmit={enviar} noValidate>
       <ErrorMensaje error={error} />
@@ -55,6 +56,7 @@ export default function UsuarioForm({ inicial = {}, onGuardar, textoBoton, apiMo
               label={label}
               type={type}
               maxLength={maxLength}
+              readOnly={Boolean(inicial.id) && key === 'run'}
               value={datos[key]}
               onChange={(e) => setDatos({ ...datos, [key]: e.target.value })}
               error={error?.campos[key]}
@@ -63,6 +65,22 @@ export default function UsuarioForm({ inicial = {}, onGuardar, textoBoton, apiMo
           </div>
         ))}
       </div>
+      {adminMode && (
+        <Campo nombre="rol" label="Rol" error={error?.campos.rol}>
+          {(props) => (
+            <select
+              {...props}
+              className="form-select"
+              value={String(datos.rol || 'cliente').toUpperCase()}
+              onChange={(e) => setDatos({ ...datos, rol: e.target.value })}
+            >
+              <option value="CLIENTE">CLIENTE</option>
+              <option value="VENDEDOR">VENDEDOR</option>
+              <option value="ADMIN">ADMIN</option>
+            </select>
+          )}
+        </Campo>
+      )}
       <Direccion valores={datos} onChange={setDatos} errores={error?.campos} />
       <button className="btn btn-boost" type="submit">
         {textoBoton || (apiMode ? 'Crear cuenta' : 'Crear cuenta demo')} <Icono nombre="flecha" />

@@ -45,6 +45,9 @@ export default function TiendaProvider({ children, repository, apiMode = false }
       return { ok: false, error: detalle }
     }
   }
+  function actualizarPrivado(cambio) {
+    setApiEstado((actual) => ({ ...actual, ...cambio }))
+  }
   useEffect(() => {
     if (apiMode) {
       repo.reemplazarCatalogo([], [])
@@ -66,6 +69,7 @@ export default function TiendaProvider({ children, repository, apiMode = false }
         apiMode,
         apiEstado,
         cargarDatosApi,
+        actualizarPrivado,
       }}
     >
       {children}

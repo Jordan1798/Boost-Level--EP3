@@ -14,7 +14,7 @@ export default function UsuariosPage() {
         titulo="Usuarios"
         action={
           <Link to="/admin/usuarios/nuevo" className="btn btn-boost">
-            + Nuevo cliente
+            + Nuevo usuario
           </Link>
         }
       />
@@ -25,7 +25,7 @@ export default function UsuariosPage() {
               {u.nombre} {u.apellidos}
             </td>
             <td>{u.correo}</td>
-            <td>{u.rol === 'admin' ? 'Administrador' : 'Cliente'}</td>
+            <td>{{ admin: 'ADMIN', vendedor: 'VENDEDOR', cliente: 'CLIENTE' }[u.rol] || u.rol}</td>
             <td>
               <Estado activo={u.activo} />
             </td>
@@ -34,18 +34,14 @@ export default function UsuariosPage() {
                 <Link className="btn btn-sm btn-outline-light" to={`/admin/usuarios/${u.id}`}>
                   Ver
                 </Link>
-                {u.rol !== 'admin' && (
-                  <>
-                    <Link className="btn btn-sm btn-outline-light" to={`/admin/usuarios/${u.id}/editar`}>
-                      Editar
-                    </Link>
-                    <BajaButton
-                      activo={u.activo}
-                      nombre={u.nombre}
-                      onBaja={() => notificar(servicios.desactivarUsuario(u.id), 'Cliente desactivado.')}
-                    />
-                  </>
-                )}
+                <Link className="btn btn-sm btn-outline-light" to={`/admin/usuarios/${u.id}/editar`}>
+                  Editar
+                </Link>
+                <BajaButton
+                  activo={u.activo}
+                  nombre={u.nombre}
+                  onBaja={() => notificar(servicios.desactivarUsuario(u.id), 'Usuario desactivado.')}
+                />
               </div>
             </td>
           </tr>

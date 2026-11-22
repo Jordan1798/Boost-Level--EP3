@@ -26,7 +26,10 @@ export default function SessionProvider({ children, sessionStorage, apiMode = fa
       return (async () => {
         try {
           const respuesta = await boostLevelApi.login(correo, clave)
-          const usuario = mapearUsuario(respuesta)
+          let usuario = mapearUsuario(respuesta)
+          if (usuario.rol === 'admin') {
+            usuario = mapearUsuario(await boostLevelApi.obtenerUsuarioAdmin(usuario.id))
+          }
           guardarUsuario(usuario)
           setUsuarioApi(usuario)
           await cargarDatosApi(usuario)
@@ -64,7 +67,15 @@ export default function SessionProvider({ children, sessionStorage, apiMode = fa
     return (async () => {
       try {
         const respuesta = await boostLevelApi.registrar(datos)
-        const usuario = mapearUsuario(respuesta)
+        const usuario = {
+          ...mapearUsuario(respuesta),
+          run: datos.run,
+          apellidos: datos.apellidos,
+          fechaNacimiento: datos.fechaNacimiento,
+          regionId: datos.regionId,
+          comunaId: datos.comunaId,
+          direccion: datos.direccion,
+        }
         guardarUsuario(usuario)
         setUsuarioApi(usuario)
         await cargarDatosApi(usuario)
@@ -75,8 +86,15 @@ export default function SessionProvider({ children, sessionStorage, apiMode = fa
       }
     })()
   }
+  function actualizarSesion(usuario) {
+    if (!apiMode) return
+    guardarUsuario(usuario)
+    setUsuarioApi(usuario)
+  }
   return (
-    <SesionContext.Provider value={{ usuario, login, logout, registrar, errorSesion: apiMode ? null : sesion.error }}>
+    <SesionContext.Provider
+      value={{ usuario, login, logout, registrar, actualizarSesion, errorSesion: apiMode ? null : sesion.error }}
+    >
       {children}
     </SesionContext.Provider>
   )

@@ -29,6 +29,12 @@ export default function ProductoFormPage() {
   function guardar(e) {
     e.preventDefault()
     const num = (key, opcional = false) => (datos[key] === '' ? (opcional ? null : NaN) : Number(datos[key]))
+    const completar = (result) => {
+      if (result.ok) {
+        notificar(result, 'Producto guardado.')
+        navigate(`/admin/productos/${datos.codigo.trim().toUpperCase()}`)
+      } else setError(result.error)
+    }
     const result = servicios.guardarProducto(
       {
         ...datos,
@@ -39,10 +45,8 @@ export default function ProductoFormPage() {
       },
       id || null,
     )
-    if (result.ok) {
-      notificar(result, 'Producto guardado.')
-      navigate(`/admin/productos/${datos.codigo.trim().toUpperCase()}`)
-    } else setError(result.error)
+    if (result && typeof result.then === 'function') void result.then(completar)
+    else completar(result)
   }
   const campos = [
     ['codigo', 'Código', 'text'],

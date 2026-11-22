@@ -16,7 +16,7 @@ const vacio = {
   comunaId: '',
   direccion: '',
 }
-export default function UsuarioForm({ inicial = {}, onGuardar, textoBoton = 'Crear cuenta demo' }) {
+export default function UsuarioForm({ inicial = {}, onGuardar, textoBoton, apiMode = false }) {
   const [datos, setDatos] = useState(() => ({
     ...vacio,
     ...Object.fromEntries(Object.entries(inicial).map(([key, value]) => [key, value ?? ''])),
@@ -25,8 +25,10 @@ export default function UsuarioForm({ inicial = {}, onGuardar, textoBoton = 'Cre
   const [error, setError] = useState(null)
   function enviar(e) {
     e.preventDefault()
+    const actualizarError = (result) => setError(result.ok ? null : result.error)
     const result = onGuardar(datos)
-    setError(result.ok ? null : result.error)
+    if (result && typeof result.then === 'function') void result.then(actualizarError)
+    else actualizarError(result)
   }
   const campos = [
     ['run', 'RUN', 'text', 12],
@@ -34,14 +36,16 @@ export default function UsuarioForm({ inicial = {}, onGuardar, textoBoton = 'Cre
     ['apellidos', 'Apellidos', 'text', 100],
     ['correo', 'Correo electrónico', 'email', 100],
     ['fechaNacimiento', 'Fecha de nacimiento', 'date'],
-    ['claveDemo', 'Clave de demostración', 'password', 10],
-    ['confirmacion', 'Confirmar clave', 'password', 10],
+    ['claveDemo', apiMode ? 'Contraseña (mínimo 12 caracteres)' : 'Clave de demostración', 'password', apiMode ? 72 : 10],
+    ['confirmacion', apiMode ? 'Confirmar contraseña' : 'Confirmar clave', 'password', apiMode ? 72 : 10],
   ]
   return (
     <form onSubmit={enviar} noValidate>
       <ErrorMensaje error={error} />
       <p className="microcopy mb-4">
-        Usa exclusivamente datos y claves ficticias. El RUN se valida por formato, sin comprobar identidad.
+        {apiMode
+          ? 'La contraseña debe tener al menos 12 caracteres. El RUN se valida por formato, sin comprobar identidad.'
+          : 'Usa exclusivamente datos y claves ficticias. El RUN se valida por formato, sin comprobar identidad.'}
       </p>
       <div className="row">
         {campos.map(([key, label, type, maxLength]) => (
@@ -61,7 +65,7 @@ export default function UsuarioForm({ inicial = {}, onGuardar, textoBoton = 'Cre
       </div>
       <Direccion valores={datos} onChange={setDatos} errores={error?.campos} />
       <button className="btn btn-boost" type="submit">
-        {textoBoton} <Icono nombre="flecha" />
+        {textoBoton || (apiMode ? 'Crear cuenta' : 'Crear cuenta demo')} <Icono nombre="flecha" />
       </button>
     </form>
   )

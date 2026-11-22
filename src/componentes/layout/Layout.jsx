@@ -8,7 +8,10 @@ import Icono from '../ui/Icono.jsx'
 import Confirmacion from '../ui/Confirmacion.jsx'
 
 export default function Layout() {
-  const { estado, usuario, aviso, setAviso, error, errorSesion, notificar, logout, reset } = useApp()
+  const {
+    estado, usuario, aviso, setAviso, error, errorSesion, notificar, logout, reset,
+    apiMode, apiEstado, cargarDatosApi,
+  } = useApp()
   const [menu, setMenu] = useState(false)
   const [confirmar, setConfirmar] = useState(false)
   const location = useLocation()
@@ -103,13 +106,20 @@ export default function Layout() {
         <div className="container pt-3">
           <div className="alert alert-warning" role="alert">
             {(error || errorSesion).mensaje}{' '}
-            <button className="btn btn-sm btn-outline-dark ms-2" onClick={() => setConfirmar(true)}>
-              Restablecer datos demo
-            </button>
+            {apiMode ? (
+              <button className="btn btn-sm btn-outline-dark ms-2" onClick={() => cargarDatosApi(usuario)}>
+                Reintentar conexión
+              </button>
+            ) : (
+              <button className="btn btn-sm btn-outline-dark ms-2" onClick={() => setConfirmar(true)}>
+                Restablecer datos demo
+              </button>
+            )}
           </div>
         </div>
       )}
       <main id="contenido" tabIndex={-1}>
+        {apiMode && apiEstado.cargando && <div className="container pt-3" role="status">Conectando con Boost Level…</div>}
         <Outlet />
       </main>
       <section className="community-strip">
@@ -147,9 +157,7 @@ export default function Layout() {
               <Link to="/nosotros">Nosotros</Link>
               <Link to="/contacto">Contacto</Link>
               <Link to="/login">Acceso de administrador</Link>
-              <button className="footer-reset" onClick={() => setConfirmar(true)}>
-                Restablecer demostración
-              </button>
+              {!apiMode && <button className="footer-reset" onClick={() => setConfirmar(true)}>Restablecer demostración</button>}
             </div>
           </div>
           <div className="footer-bottom">
@@ -158,7 +166,7 @@ export default function Layout() {
           </div>
         </div>
       </footer>
-      {confirmar && (
+      {!apiMode && confirmar && (
         <Confirmacion
           titulo="¿Restablecer demostración?"
           onCancelar={() => setConfirmar(false)}

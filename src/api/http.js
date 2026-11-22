@@ -1,6 +1,7 @@
 import axios from 'axios'
 import {
   guardarTokens,
+  guardarUsuario,
   leerAccessToken,
   leerRefreshToken,
   limpiarTokens,
@@ -43,6 +44,15 @@ http.interceptors.response.use(
         .post(`${baseURL}/auth/refresh`, { refreshToken }, { timeout: 15000 })
         .then(({ data }) => {
           guardarTokens(data)
+          if (data.id && data.rol) {
+            guardarUsuario({
+              id: data.id,
+              correo: data.correo,
+              nombre: data.nombre,
+              rol: String(data.rol).toLowerCase(),
+              activo: true,
+            })
+          }
           return data.accessToken
         })
         .finally(() => {

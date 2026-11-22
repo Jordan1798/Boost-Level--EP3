@@ -8,7 +8,11 @@ import { mensajeApi } from '../api/http.js'
 import TiendaContext from './TiendaContext.js'
 
 export default function TiendaProvider({ children, repository, apiMode = false }) {
-  const [repo] = useState(() => repository || crearRepositorio(crearStorage(() => window.localStorage)))
+  const [repo] = useState(() => {
+    const creado = repository || crearRepositorio(crearStorage(() => window.localStorage))
+    if (apiMode && !repository) creado.prepararModoApi()
+    return creado
+  })
   const [snapshot, setSnapshot] = useState(() => repo.getSnapshot())
   // Como el carrito de clases: React muestra el estado y setState actualiza la vista.
   // El repositorio avisa solo después de guardar correctamente el cambio completo.
@@ -49,10 +53,7 @@ export default function TiendaProvider({ children, repository, apiMode = false }
     setApiEstado((actual) => ({ ...actual, ...cambio }))
   }
   useEffect(() => {
-    if (apiMode) {
-      repo.reemplazarCatalogo([], [])
-      void cargarDatosApi()
-    }
+    if (apiMode) void cargarDatosApi()
   }, [apiMode, repo])
   const estado = apiMode
     ? { ...snapshot.estado, usuarios: apiEstado.usuarios, pedidos: apiEstado.pedidos }

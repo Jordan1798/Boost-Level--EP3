@@ -173,7 +173,7 @@ $env:JAVA_HOME = 'C:\Users\jorda\.jdks\ms-21.0.11'
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 java -version
 $env:PORT = '8080'
-$env:DB_URL = 'jdbc:postgresql://<HOST_POOLER>:6543/postgres?sslmode=require'
+$env:DB_URL = 'jdbc:postgresql://<HOST_POOLER>:5432/postgres?sslmode=require'
 $env:DB_USERNAME = 'postgres.<PROJECT_REF>'
 $env:FLYWAY_ENABLED = 'false'
 $env:BOOSTLEVEL_BOOTSTRAP_ADMIN_ENABLED = 'false'

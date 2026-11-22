@@ -1,0 +1,50 @@
+INSERT INTO categoria (id, nombre, activo) VALUES
+    ('cat-1', 'Juegos de Mesa', TRUE),
+    ('cat-2', 'Monitor', TRUE),
+    ('cat-3', 'Accesorios', TRUE),
+    ('cat-4', 'Consolas', TRUE),
+    ('cat-5', 'Computadores Gamers', TRUE),
+    ('cat-6', 'Sillas Gamers', TRUE),
+    ('cat-7', 'Mouse', TRUE),
+    ('cat-8', 'Mousepad', TRUE),
+    ('cat-9', 'Poleras Personalizadas', TRUE)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO producto (
+    id, codigo, nombre, descripcion, imagen, precio, precio_oferta,
+    stock, umbral_critico, activo, categoria_id
+) VALUES
+    ('JM001', 'JM001', 'Catan',
+        'Juego de estrategia para competir por recursos, construir caminos y expandirse por la isla de Catan.',
+        'img/catan.webp', 29990, NULL, 15, NULL, TRUE, 'cat-1'),
+    ('MO001', 'MO001', 'Monitor Lg',
+        'Monitor para juegos FHD (1920 x 1080) de 27 pulgadas con características de alto rendimiento para llevar su juego al siguiente nivel La frecuencia de actualización de 144 Hz permite a los jugadores ver el siguiente cuadro más rápidamente y hace que la imagen parezca más fluida. Con un tiempo de respuesta de 1 ms .',
+        'img/monitor.jpeg', 279990, NULL, 12, NULL, TRUE, 'cat-2'),
+    ('AC001', 'AC001', 'Controlador Inalámbrico Xbox Series X',
+        'Control inalámbrico compatible con Xbox y PC, cómodo para sesiones largas de juego.',
+        'img/controlxbox.jpeg', 59990, 47992, 20, NULL, TRUE, 'cat-3'),
+    ('AC002', 'AC002', 'Auriculares Gaming Inalámbricos Hyperx Cloud Flight 2 Negro',
+        'Auriculares Gaming Inalámbricos Hyperx Cloud Flight 2 Negro .Batería con autonomía de hasta 100 horas con conexión 2.4 GHz, o hasta 150 horas mediante Bluetooth con la iluminación apagada. Duración de hasta 23 horas con brillo RGB total.',
+        'img/audifonosGaming.webp', 139990, 111992, 8, NULL, TRUE, 'cat-3'),
+    ('CO001', 'CO001', 'PlayStation 5',
+        'Consola de última generación con alto rendimiento, gráficos modernos y tiempos de carga rápidos.',
+        'img/ps5.webp', 549990, 494991, 6, NULL, TRUE, 'cat-4'),
+    ('CG001', 'CG001', 'PC Gamer ASUS ROG Strix',
+        'Computador gamer de alto rendimiento pensado para juegos exigentes y multitarea.',
+        'img/pcGamer.jpg', 1299990, NULL, 4, NULL, TRUE, 'cat-5'),
+    ('SG001', 'SG001', 'Silla Gamer Secretlab Titan',
+        'Silla ergonómica ajustable para mantener comodidad durante sesiones prolongadas.',
+        'img/sillaGaming.jpeg', 349990, NULL, 5, NULL, TRUE, 'cat-6'),
+    ('MS001', 'MS001', 'Mouse Mx Master 4 Blanco Logitech',
+        'MX Master 4 es un mouse de alto rendimiento con respuesta táctil, diseñado para un flujo de trabajo inmersivo y preciso que puedes sentir. Ahorra hasta un 33% de tu tiempo* con los accesos directos de Actions Ring, que permiten acceder a herramientas y acciones directamente con el cursor.',
+        'img/Mousse.webp', 169990, 135992, 18, NULL, TRUE, 'cat-7'),
+    ('MP001', 'MP001', 'Mouse Pad Logitech Xl G840',
+        'Alfombrilla de mouse para juegos de sobremesa completa con espacio para configurar tus ajustes de la forma que desee. La textura de la superficie está adaptada al desempeño del mouse Logitech G. La base de goma se mantiene en su lugar para concentrarse y controlar el juego.',
+        'img/mousepad.webp', 65990, NULL, 10, NULL, TRUE, 'cat-8'),
+    ('PP001', 'PP001', 'Polera Gamer Personalizada Level-Up',
+        'Polera gamer personalizable con nombre, gamer tag o diseño elegido por el cliente.',
+        'img/polera.webp', 14990, NULL, 30, NULL, TRUE, 'cat-9'),
+    ('CO002', 'CO002', 'Consola Xbox Series X 1TB',
+        'La Xbox Series X es la consola más potente de Microsoft, diseñada para ofrecer juegos en resolución 4K nativa a hasta 120 cuadros por segundo (120FPS).',
+        'img/xboxX.webp', 679990, NULL, 6, NULL, TRUE, 'cat-4')
+ON CONFLICT (id) DO NOTHING;

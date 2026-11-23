@@ -1,0 +1,21 @@
+# Environment files: keep examples only.
+**/.env
+**/.env.*
+!**/.env.example
+
+# Build outputs and package caches.
+**/target/
+**/node_modules/
+**/dist/
+**/coverage/
+**/.npm-cache/
+**/*.local
+
+# IDE and operating system files.
+**/.idea/
+**/*.iml
+**/.DS_Store
+**/Thumbs.db
+
+# Local logs.
+**/*-run.log

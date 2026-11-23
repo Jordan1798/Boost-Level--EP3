@@ -270,7 +270,7 @@ El repositorio frontend fue revisado por separado y no tenía cambios pendientes
 
 - **Fecha y hora real de finalización:** 2026-11-23 19:16:33 -03:00, hora local registrada durante la integración.
 - **Funcionalidad implementada:** integración del backend y frontend bajo `backend/` y `frontend/`, con documentación de evaluación reunida en `docs/`. Se incorporó README general, arquitectura, contratos de API, procedimiento seguro del primer ADMIN, bitácora y autoría verificable. Las guías de estudio se excluyeron del árbol de entrega; no se borraron de sus ubicaciones originales. Las rutas antiguas que aparecen en las entradas anteriores de esta bitácora son referencias históricas al diseño de carpetas de los repositorios fuente.
-- **Archivos creados o modificados:** `.gitignore`, `README.md`, `frontend/README.md`, `docs/README.md`, `docs/ARQUITECTURA.md`, `docs/INTEGRACION_FRONTEND.md`, `docs/PRIMER_ADMIN.md`, `docs/CONTRIBUCIONES.md`, `docs/BITACORA_COMMITS.md`; se quitó `backend/material de estudio privado excluido de la entrega` únicamente del árbol de trabajo integrado.
+- **Archivos creados o modificados:** `.gitignore`, `README.md`, `frontend/README.md`, `docs/README.md`, `docs/ARQUITECTURA.md`, `docs/INTEGRACION_FRONTEND.md`, `docs/PRIMER_ADMIN.md`, `docs/CONTRIBUCIONES.md`, `docs/BITACORA_COMMITS.md`; el material privado de estudio se quitó únicamente del árbol de trabajo integrado en esta etapa.
 - **Resultado de verificación:** enlaces Markdown relativos revisados; `git diff --check` correcto. La suite backend ya ejecutada con Java 21.0.11 y H2 terminó `BUILD SUCCESS`, 36/36 pruebas. Frontend: Vitest 33/33, `npm run build` correcto y `npm ci` sin vulnerabilidades reportadas. No se conectó a Supabase durante esta integración.
 - **Historial y publicación:** los 9 commits backend y 4 frontend permanecen alcanzables con sus hashes y metadatos originales. La guía privada sí aparece en cuatro commits del historial fuente backend, y un commit fuente frontend contiene una tabla histórica de cuentas de demostración. Se excluyeron del árbol actual, pero siguen en la historia preservada; por ello, publicar el historial requiere resolver esta exposición sin reescritura no autorizada.
 - **Commit de integración:** `691fe55` — `docs: organiza documentacion tecnica de entrega EP3` — 2026-11-23 19:16:30 -03:00.
@@ -284,4 +284,14 @@ El repositorio frontend fue revisado por separado y no tenía cambios pendientes
 - **Archivos creados o modificados:** `docs/BITACORA_COMMITS.md`.
 - **Resultado de las pruebas:** backend `mvnw.cmd clean test`: `BUILD SUCCESS`, 36 pruebas, 0 fallos, 0 errores. Frontend `npm run test:ejecutar`: 33 pruebas aprobadas en 5 archivos. `npm run build`: correcto.
 - **Mensaje sugerido para el commit:** `docs: registra verificación final de integración`.
+- **Integrante responsable:** Jordan Guzmán, identidad Git configurada por instrucción del usuario.
+
+## 2026-11-23 19:35:10 -03:00 — Saneamiento del historial para publicación
+
+- **Fecha y hora real de finalización:** 2026-11-23 19:35:10 -03:00.
+- **Funcionalidad implementada:** se generó una copia aislada y se filtraron los commits alcanzables con `git-filter-repo`. Se retiró el archivo privado de todos los árboles históricos; se quitó la sección con cuentas de demostración del README fuente y se vació el dataset de cuentas demo con contraseñas fijas. Las pruebas del frontend usan ahora usuarios ficticios solo en sus fixtures y una clave generada en cada ejecución. Se mantuvieron las 13 contribuciones fuente, sus mensajes y sus metadatos de autoría y fecha.
+- **Archivos modificados en el árbol final:** `frontend/src/data/usuarios.demo.js`, `frontend/src/App.test.jsx`, `frontend/src/test/factories.js`, `docs/CONTRIBUCIONES.md`, `docs/BITACORA_COMMITS.md`; además se sanearon los blobs de README, bitácora y guía privada en el historial. La tabla de correspondencia entre hashes fuente y publicables está en `docs/CONTRIBUCIONES.md`.
+- **Resultado de pruebas:** JDK 21.0.11 y H2; backend `mvnw.cmd clean test`: `BUILD SUCCESS`, 36/36 pruebas. Frontend `npm ci`: 0 vulnerabilidades reportadas; Vitest: 33/33 pruebas; `npm run build`: correcto.
+- **Resultado de auditoría:** 19 commits alcanzables antes de este registro; cero rutas de guías privadas, cero secciones de cuentas demo en README histórico y cero contraseñas en el dataset de cuentas demo. Los 13 commits fuente se compararon campo por campo; sus fechas y horas no cambiaron. No se publicó ni se configuró un remoto en esta copia.
+- **Mensaje sugerido para el commit:** `docs: registra saneamiento del historial publicable`.
 - **Integrante responsable:** Jordan Guzmán, identidad Git configurada por instrucción del usuario.

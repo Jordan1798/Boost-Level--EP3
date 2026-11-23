@@ -222,6 +222,29 @@ Realiza estas comprobaciones con cuentas y productos de prueba autorizados. Cat�
 
 Esta lista es un procedimiento manual para el equipo. No afirma que se haya ejecutado contra Supabase: la última verificación automatizada del backend fue `clean test` con H2 y Java 21, y la del frontend fue Vitest/build.
 
+## Resultados de integración manual reportados por el equipo — 2026-11-22
+
+Los resultados siguientes corresponden a las pruebas manuales de hoy comunicadas por el equipo; no son una segunda ejecución de mi parte. Se informó que React + Axios + Spring Boot consultó la base Supabase real. No se almacenaron JWT, refresh tokens, contraseñas ni capturas que pudieran contenerlos.
+
+| Recorrido | Resultado comunicado |
+|---|---|
+| GET de productos y categorías desde el frontend | `200 OK`; CORS y llamadas React → Axios → Spring Boot funcionaron. |
+| Compra simulada rechazada | `402`; no se descontó stock. |
+| Compra simulada aprobada | `201`; se generó boleta y se descontó stock. |
+| Repetir una compra con el mismo `intentoId` y solicitud | `200`; se devolvió la compra existente, sin duplicar la boleta ni volver a descontar stock. |
+| Stock de `AC001` | Pasó de 20 a 19 y luego a 18 tras dos compras confirmadas. |
+| GET administrativo de ventas e historial del CLIENTE | `200` en ambos recorridos. |
+| GET de boleta propia / ajena | `200` para la propia; `404` para la boleta de otro usuario. |
+| Renovar refresh token / volver a usar el anterior | `200` para la rotación; `401` para el token anterior ya revocado. |
+| Logout / usar después el access JWT de esa sesión | `200` al cerrar sesión; `401` al presentar luego el JWT revocado. |
+| Presentación en React | Se observó confirmación de compra, boleta y stock actualizado. |
+
+La tabla registra evidencia reportada por el equipo y no incluye identificadores de boletas ni valores de tokens. El stock de `AC001` quedó modificado por las dos compras aprobadas; no se revirtió ni se reinició desde esta sesión.
+
+### Qué demuestran las pruebas automatizadas
+
+En esta sesión se volvieron a ejecutar las suites: backend `mvnw clean test` con Java 21.0.11 y H2 terminó con 36 pruebas, 0 fallos y 0 errores; frontend `npm run test:ejecutar` terminó con 5 archivos y 33 pruebas aprobadas, y `npm run build` finalizó correctamente. La suite backend usa H2 y la suite frontend conserva los proveedores de pruebas EP2; ninguna de estas tres órdenes prueba Supabase en vivo. La integración real descrita en la tabla es el resultado manual comunicado por el equipo, separado de esas pruebas automatizadas.
+
 ## Despliegue en AWS
 
 1. Compila con Java 21: `mvnw.cmd clean package`. El artefacto es `target/backend-0.0.1-SNAPSHOT.jar`.

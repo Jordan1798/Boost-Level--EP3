@@ -13,10 +13,10 @@ Aplicación universitaria de tienda en línea, organizada en un repositorio con 
 ```text
 backend/    API REST monolítica por capas, persistencia JPA, Spring Security/JWT y pruebas Maven/H2.
 frontend/   Interfaz React + Vite, Axios, pruebas Vitest y recursos visuales.
-docs/       Contratos, guía de estudio, configuración de ADMIN, bitácora y contribuciones verificables.
+docs/       Arquitectura, contratos de API, instalación, bitácora y contribuciones verificables.
 ```
 
-El backend separa controladores REST, DTO, servicios de negocio, entidades JPA, repositorios y configuración de seguridad. El frontend usa proveedores React para estado, Axios para consumir `/api/v1` y guards de navegación por rol. La guía técnica de `docs/` contiene diagramas y flujos de la aplicación.
+El backend separa controladores REST, DTO, servicios de negocio, entidades JPA, repositorios y configuración de seguridad. El frontend usa proveedores React para estado, Axios para consumir `/api/v1` y rutas por rol. La documentación técnica de `docs/` describe los flujos y responsabilidades del proyecto.
 
 ## Ejecución local
 
@@ -29,7 +29,7 @@ En una terminal PowerShell, desde la raíz del repositorio:
 ```powershell
 Set-Location backend
 java -version
-./mvnw.cmd spring-boot:run
+.\mvnw.cmd spring-boot:run
 ```
 
 El backend usa el puerto `8080` por defecto. Swagger queda disponible en `http://localhost:8080/swagger-ui/index.html` y OpenAPI en `http://localhost:8080/v3/api-docs`.
@@ -52,7 +52,7 @@ Vite muestra la dirección local al iniciar. La configuración CORS debe permiti
 Backend, desde `backend/`:
 
 ```powershell
-./mvnw.cmd clean test
+.\mvnw.cmd clean test
 ```
 
 Frontend, desde `frontend/`:
@@ -67,7 +67,7 @@ La suite backend usa H2 y no modifica Supabase. Las pruebas frontend usan los ad
 ## Documentación
 
 - [`docs/INTEGRACION_FRONTEND.md`](docs/INTEGRACION_FRONTEND.md): contratos de API, variables, integración y evidencias manuales reportadas.
-- [`material de estudio privado excluido de la entrega`](material de estudio privado excluido de la entrega): arquitectura y explicación para la defensa.
+- [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md): capas, flujo de datos y componentes.
 - [`docs/PRIMER_ADMIN.md`](docs/PRIMER_ADMIN.md): provisionamiento inicial seguro.
 - [`docs/BITACORA_COMMITS.md`](docs/BITACORA_COMMITS.md): etapas, pruebas y mensajes sugeridos.
 - [`docs/CONTRIBUCIONES.md`](docs/CONTRIBUCIONES.md): autoría verificable en los historiales importados.

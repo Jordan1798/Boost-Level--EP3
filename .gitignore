@@ -11,6 +11,11 @@
 **/.npm-cache/
 **/*.local
 
+# Private study material must stay outside the deliverable repository.
+**/GUIA_ESTUDIO_EP3.md
+**/SUPER_GUIA_ESTUDIO*.md
+**/GUIA_COMPLEMENTARIA_KOTLIN*.md
+
 # IDE and operating system files.
 **/.idea/
 **/*.iml

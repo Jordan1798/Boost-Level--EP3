@@ -276,3 +276,12 @@ El repositorio frontend fue revisado por separado y no tenía cambios pendientes
 - **Commit de integración:** `691fe55` — `docs: organiza documentacion tecnica de entrega EP3` — 2026-11-23 19:16:30 -03:00.
 - **Mensaje sugerido para el commit de bitácora:** `docs: registra integración local y separación de guías`.
 - **Integrante responsable:** Jordan Guzmán, según la identidad Git configurada y confirmada por el usuario. Los historiales fuente no verifican commits de Mario ni Luis.
+
+## 2026-11-23 19:18:45 -03:00 — Verificación final de la integración local
+
+- **Fecha y hora real de finalización:** 2026-11-23 19:18:45 -03:00.
+- **Funcionalidad implementada:** repetición de las pruebas en el repositorio integrado, fijando explícitamente Java 21.0.11 para Maven. La ejecución automatizada utiliza H2; Vitest usa sus adaptadores de prueba y no contacta Supabase.
+- **Archivos creados o modificados:** `docs/BITACORA_COMMITS.md`.
+- **Resultado de las pruebas:** backend `mvnw.cmd clean test`: `BUILD SUCCESS`, 36 pruebas, 0 fallos, 0 errores. Frontend `npm run test:ejecutar`: 33 pruebas aprobadas en 5 archivos. `npm run build`: correcto.
+- **Mensaje sugerido para el commit:** `docs: registra verificación final de integración`.
+- **Integrante responsable:** Jordan Guzmán, identidad Git configurada por instrucción del usuario.

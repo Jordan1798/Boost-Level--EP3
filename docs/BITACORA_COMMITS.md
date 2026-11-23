@@ -265,3 +265,14 @@ La verificación final confirmó que ambos repositorios siguen separados, no tie
 - **Integrante responsable:** Jordan Guzmán para el cambio documental, según identidad Git configurada y confirmada. Los integrantes que ejecutaron las pruebas manuales no fueron identificados.
 
 El repositorio frontend fue revisado por separado y no tenía cambios pendientes; no se creó un commit vacío ni se duplicó el informe. Ambos repositorios permanecen en `main`, limpios y sin remotos configurados. No hubo push, cambios en Supabase ni despliegue.
+
+## 2026-11-23 19:16:33 -03:00 — Integración local y separación de documentación privada
+
+- **Fecha y hora real de finalización:** 2026-11-23 19:16:33 -03:00, hora local registrada durante la integración.
+- **Funcionalidad implementada:** integración del backend y frontend bajo `backend/` y `frontend/`, con documentación de evaluación reunida en `docs/`. Se incorporó README general, arquitectura, contratos de API, procedimiento seguro del primer ADMIN, bitácora y autoría verificable. Las guías de estudio se excluyeron del árbol de entrega; no se borraron de sus ubicaciones originales. Las rutas antiguas que aparecen en las entradas anteriores de esta bitácora son referencias históricas al diseño de carpetas de los repositorios fuente.
+- **Archivos creados o modificados:** `.gitignore`, `README.md`, `frontend/README.md`, `docs/README.md`, `docs/ARQUITECTURA.md`, `docs/INTEGRACION_FRONTEND.md`, `docs/PRIMER_ADMIN.md`, `docs/CONTRIBUCIONES.md`, `docs/BITACORA_COMMITS.md`; se quitó `backend/material de estudio privado excluido de la entrega` únicamente del árbol de trabajo integrado.
+- **Resultado de verificación:** enlaces Markdown relativos revisados; `git diff --check` correcto. La suite backend ya ejecutada con Java 21.0.11 y H2 terminó `BUILD SUCCESS`, 36/36 pruebas. Frontend: Vitest 33/33, `npm run build` correcto y `npm ci` sin vulnerabilidades reportadas. No se conectó a Supabase durante esta integración.
+- **Historial y publicación:** los 9 commits backend y 4 frontend permanecen alcanzables con sus hashes y metadatos originales. La guía privada sí aparece en cuatro commits del historial fuente backend, y un commit fuente frontend contiene una tabla histórica de cuentas de demostración. Se excluyeron del árbol actual, pero siguen en la historia preservada; por ello, publicar el historial requiere resolver esta exposición sin reescritura no autorizada.
+- **Commit de integración:** `691fe55` — `docs: organiza documentacion tecnica de entrega EP3` — 2026-11-23 19:16:30 -03:00.
+- **Mensaje sugerido para el commit de bitácora:** `docs: registra integración local y separación de guías`.
+- **Integrante responsable:** Jordan Guzmán, según la identidad Git configurada y confirmada por el usuario. Los historiales fuente no verifican commits de Mario ni Luis.

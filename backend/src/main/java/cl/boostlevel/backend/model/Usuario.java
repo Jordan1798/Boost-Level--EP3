@@ -128,4 +128,8 @@ public class Usuario {
 	public void desactivar() {
 		this.activo = false;
 	}
+
+	public void activar() {
+		this.activo = true;
+	}
 }

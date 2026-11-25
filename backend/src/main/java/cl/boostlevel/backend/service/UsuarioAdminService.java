@@ -24,7 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class UsuarioAdminService {
-	private static final Pattern RUN_VALIDO = Pattern.compile("^[0-9]{7,8}[0-9K]$");
 	private static final Pattern CORREO_VALIDO = Pattern.compile("^[^\\s@]+@(duoc\\.cl|profesor\\.duoc\\.cl|gmail\\.com)$");
 	private final UsuarioRepository usuarios;
 	private final RevocadorSesiones revocadorSesiones;
@@ -47,7 +46,7 @@ public class UsuarioAdminService {
 
 	@Transactional
 	public UsuarioAdminResponse crear(UsuarioAdminCreateRequest request) {
-		String run = normalizarRun(request.run());
+		String run = RunValidador.normalizar(request.run());
 		String correo = normalizarCorreo(request.correo());
 		validarPerfil(run, correo, request.fechaNacimiento(), request.password());
 		if (usuarios.existsByRunIgnoreCase(run) || usuarios.existsByCorreoIgnoreCase(correo)) {
@@ -74,14 +73,30 @@ public class UsuarioAdminService {
 	}
 
 	@Transactional(isolation = Isolation.SERIALIZABLE)
-	public void desactivar(UUID id) {
+	public void desactivar(UUID id, String correoActor) {
 		Usuario usuario = buscar(id);
+		validarNoAutoDesactivacion(usuario, correoActor);
 		if (!usuario.isActivo()) return;
 		if (usuario.getRol() == RolUsuario.ADMIN
 				&& usuarios.countByRolAndActivoTrue(RolUsuario.ADMIN) <= 1) throw ultimoAdministrador();
 		revocadorSesiones.revocarTodas(id);
 		usuario.desactivar();
 		usuarios.save(usuario);
+	}
+
+	@Transactional(isolation = Isolation.SERIALIZABLE)
+	public UsuarioAdminResponse cambiarEstado(UUID id, boolean activo, String correoActor) {
+		Usuario usuario = buscar(id);
+		if (!activo) {
+			validarNoAutoDesactivacion(usuario, correoActor);
+			if (usuario.isActivo() && usuario.getRol() == RolUsuario.ADMIN
+					&& usuarios.countByRolAndActivoTrue(RolUsuario.ADMIN) <= 1) throw ultimoAdministrador();
+			revocadorSesiones.revocarTodas(id);
+			usuario.desactivar();
+		} else {
+			usuario.activar();
+		}
+		return UsuarioAdminResponse.desde(usuarios.saveAndFlush(usuario));
 	}
 
 	@Transactional
@@ -112,9 +127,6 @@ public class UsuarioAdminService {
 	}
 
 	private void validarPerfil(String run, String correo, LocalDate fechaNacimiento, String password) {
-		if (!RUN_VALIDO.matcher(run).matches())
-			throw new ReglaNegocioException(HttpStatus.BAD_REQUEST, "El RUN tiene un formato inválido.",
-					Map.of("run", "Usa 7 u 8 dígitos y dígito verificador."));
 		if (!CORREO_VALIDO.matcher(correo).matches())
 			throw new ReglaNegocioException(HttpStatus.BAD_REQUEST, "El correo debe pertenecer a un dominio permitido.",
 					Map.of("correo", "Se permiten duoc.cl, profesor.duoc.cl y gmail.com."));
@@ -124,7 +136,6 @@ public class UsuarioAdminService {
 		if (password != null) PoliticaContrasenas.validar(password, "password");
 	}
 
-	private String normalizarRun(String run) { return run.replaceAll("[.\\s-]", "").toUpperCase(Locale.ROOT); }
 	private String normalizarCorreo(String correo) { return correo.trim().toLowerCase(Locale.ROOT); }
 	private Usuario buscar(UUID id) {
 		return usuarios.findById(id).orElseThrow(() -> new ReglaNegocioException(HttpStatus.NOT_FOUND, "Usuario no encontrado."));
@@ -134,5 +145,10 @@ public class UsuarioAdminService {
 	}
 	private ReglaNegocioException ultimoAdministrador() {
 		return new ReglaNegocioException(HttpStatus.CONFLICT, "No se puede desactivar ni degradar al último ADMIN activo.");
+	}
+	private void validarNoAutoDesactivacion(Usuario objetivo, String correoActor) {
+		if (correoActor != null && usuarios.findByIdAndCorreoIgnoreCase(objetivo.getId(), correoActor).isPresent()) {
+			throw new ReglaNegocioException(HttpStatus.CONFLICT, "No puedes desactivar tu propia cuenta.");
+		}
 	}
 }

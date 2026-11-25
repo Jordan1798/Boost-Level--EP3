@@ -150,11 +150,60 @@ class UsuarioAdminIntegrationTest {
 
 	@Test
 	@WithMockUser(roles = "ADMIN")
+	void adminAceptaRunConSeparadoresYLoAlmacenaNormalizado() throws Exception {
+		String correo = correoUnico();
+		String canonico = runUnico();
+		String conSeparadores = canonico.substring(0, 1) + "." + canonico.substring(1, 4) + "."
+				+ canonico.substring(4, 7) + "-" + canonico.substring(7);
+		mockMvc.perform(post("/api/v1/admin/usuarios").contentType(MediaType.APPLICATION_JSON)
+				.content("""
+						{"run":"%s","nombre":"Nuevo","apellidos":"Cliente","correo":"%s",
+						 "fechaNacimiento":"2000-03-10","region":"Valparaíso","comuna":"Valparaíso",
+						 "direccion":"Dirección 123","rol":"CLIENTE","password":"AdminGestion-2026-segura"}
+						""".formatted(conSeparadores.toLowerCase(), correo)))
+				.andExpect(status().isCreated()).andExpect(jsonPath("$.run").value(canonico));
+	}
+
+	@Test
+	@WithMockUser(roles = "ADMIN")
 	void noPermiteDesactivarAlUltimoAdminActivo() throws Exception {
 		Usuario admin = guardarUsuario(RolUsuario.ADMIN, true);
 		mockMvc.perform(delete("/api/v1/admin/usuarios/{id}", admin.getId()))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.message").value("No se puede desactivar ni degradar al último ADMIN activo."));
+		assertThat(usuarios.findById(admin.getId()).orElseThrow().isActivo()).isTrue();
+	}
+
+	@Test
+	@WithMockUser(username = "admin-propio@gmail.com", roles = "ADMIN")
+	void noPermiteQueElAdminDesactiveSuPropiaCuenta() throws Exception {
+		Usuario admin = usuarios.saveAndFlush(new Usuario(runUnico(), "Admin", "Propio",
+				"admin-propio@gmail.com", LocalDate.of(1988, 4, 20), "Valparaíso", "Valparaíso",
+				"Dirección 55", passwordEncoder.encode("Clave-segura-2026"), RolUsuario.ADMIN, true));
+		mockMvc.perform(patch("/api/v1/admin/usuarios/{id}/estado", admin.getId())
+				.contentType(MediaType.APPLICATION_JSON).content("{\"activo\":false}"))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.message").value("No puedes desactivar tu propia cuenta."));
+		assertThat(usuarios.findById(admin.getId()).orElseThrow().isActivo()).isTrue();
+	}
+
+	@Test
+	@WithMockUser(roles = "ADMIN")
+	void puedeReactivarUsuarioYLaBajaPrevistaRevocaLasSesiones() throws Exception {
+		Usuario admin = guardarUsuario(RolUsuario.ADMIN, true);
+		Usuario cliente = guardarUsuario(RolUsuario.CLIENTE, true);
+		Instant ahora = Instant.now();
+		SesionJwt sesion = sesiones.saveAndFlush(new SesionJwt(cliente, ahora, ahora.plusSeconds(3600)));
+
+		mockMvc.perform(patch("/api/v1/admin/usuarios/{id}/estado", cliente.getId())
+				.contentType(MediaType.APPLICATION_JSON).content("{\"activo\":false}"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.activo").value(false))
+				.andExpect(jsonPath("$.passwordHash").doesNotExist());
+		assertThat(sesiones.findById(sesion.getId()).orElseThrow().getRevocadoEn()).isNotNull();
+
+		mockMvc.perform(patch("/api/v1/admin/usuarios/{id}/estado", cliente.getId())
+				.contentType(MediaType.APPLICATION_JSON).content("{\"activo\":true}"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.activo").value(true));
 		assertThat(usuarios.findById(admin.getId()).orElseThrow().isActivo()).isTrue();
 	}
 

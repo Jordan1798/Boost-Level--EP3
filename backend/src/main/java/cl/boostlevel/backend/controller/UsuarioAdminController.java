@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 import cl.boostlevel.backend.dto.usuario.UsuarioAdminCreateRequest;
 import cl.boostlevel.backend.dto.usuario.UsuarioAdminResponse;
+import cl.boostlevel.backend.dto.EstadoActivoRequest;
 import cl.boostlevel.backend.dto.usuario.UsuarioAdminUpdateRequest;
 import cl.boostlevel.backend.dto.usuario.RestablecerPasswordRequest;
 import cl.boostlevel.backend.exception.ApiError;
@@ -22,6 +23,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -108,5 +110,21 @@ public class UsuarioAdminController {
 		@ApiResponse(responseCode = "404", description = "Usuario no encontrado", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class), examples = @ExampleObject(value = "{\"timestamp\":\"2026-11-22T17:00:00Z\",\"status\":404,\"error\":\"Not Found\",\"message\":\"Usuario no encontrado.\",\"path\":\"/api/v1/admin/usuarios/00000000-0000-0000-0000-000000000000\",\"campos\":{}}"))),
 		@ApiResponse(responseCode = "409", description = "No se puede desactivar al último ADMIN activo", content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class), examples = @ExampleObject(value = "{\"timestamp\":\"2026-11-22T17:00:00Z\",\"status\":409,\"error\":\"Conflict\",\"message\":\"No se puede desactivar ni degradar al último ADMIN activo.\",\"path\":\"/api/v1/admin/usuarios/00000000-0000-0000-0000-000000000000\",\"campos\":{}}"))) })
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	public void desactivar(@Parameter(description = "UUID del usuario") @PathVariable UUID id) { usuarios.desactivar(id); }
+	public void desactivar(@Parameter(description = "UUID del usuario") @PathVariable UUID id,
+			Authentication authentication) { usuarios.desactivar(id, authentication.getName()); }
+
+	@PatchMapping("/{id}/estado")
+	@Operation(summary = "Activar o desactivar usuario", description = "Baja lógica/reactivación. Desactivar revoca las sesiones; no permite auto desactivación ni dejar al sistema sin ADMIN activo.")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Estado actualizado; nunca incluye contraseña ni hash"),
+		@ApiResponse(responseCode = "400", description = "Solicitud inválida", content = @Content(schema = @Schema(implementation = ApiError.class), examples = @ExampleObject(value = "{\"status\":400,\"message\":\"La solicitud contiene datos inválidos.\",\"campos\":{}}"))),
+		@ApiResponse(responseCode = "401", description = "No autenticado o sesión inválida", content = @Content(schema = @Schema(implementation = ApiError.class), examples = @ExampleObject(value = "{\"status\":401,\"message\":\"No autenticado o sesión inválida.\",\"campos\":{}}"))),
+		@ApiResponse(responseCode = "403", description = "Requiere rol ADMIN", content = @Content(schema = @Schema(implementation = ApiError.class), examples = @ExampleObject(value = "{\"status\":403,\"message\":\"No tienes los permisos necesarios para acceder a este recurso.\",\"campos\":{}}"))),
+		@ApiResponse(responseCode = "404", description = "Usuario no encontrado", content = @Content(schema = @Schema(implementation = ApiError.class), examples = @ExampleObject(value = "{\"status\":404,\"message\":\"Usuario no encontrado.\",\"campos\":{}}"))),
+		@ApiResponse(responseCode = "409", description = "Auto desactivación o último ADMIN activo", content = @Content(schema = @Schema(implementation = ApiError.class), examples = @ExampleObject(value = "{\"status\":409,\"message\":\"No se puede desactivar ni degradar al último ADMIN activo.\",\"campos\":{}}")))
+	})
+	public UsuarioAdminResponse cambiarEstado(@PathVariable UUID id, @Valid @RequestBody EstadoActivoRequest request,
+			Authentication authentication) {
+		return usuarios.cambiarEstado(id, request.activo(), authentication.getName());
+	}
 }

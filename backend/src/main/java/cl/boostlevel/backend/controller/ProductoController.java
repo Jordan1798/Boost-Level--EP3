@@ -5,6 +5,7 @@ import java.util.List;
 
 import cl.boostlevel.backend.dto.producto.ProductoRequest;
 import cl.boostlevel.backend.dto.producto.ProductoResponse;
+import cl.boostlevel.backend.dto.EstadoActivoRequest;
 import cl.boostlevel.backend.service.ProductoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -97,5 +99,21 @@ public class ProductoController {
 	public ResponseEntity<Void> desactivar(@PathVariable String id) {
 		productoService.desactivar(id);
 		return ResponseEntity.noContent().build();
+	}
+
+	@PatchMapping("/{id}/estado")
+	@PreAuthorize("hasRole('ADMIN')")
+	@SecurityRequirement(name = "bearerAuth")
+	@Operation(summary = "Activar o desactivar producto", description = "Cambia activo sin eliminar el registro ni su historial. Solo puede hacerlo ADMIN; para activar, la categoría también debe estar activa.")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Estado actualizado"),
+		@ApiResponse(responseCode = "400", description = "Solicitud inválida", content = @Content(schema = @Schema(implementation = ApiError.class), examples = @ExampleObject(value = "{\"status\":400,\"message\":\"La solicitud contiene datos inválidos.\",\"campos\":{}}"))),
+		@ApiResponse(responseCode = "401", description = "No autenticado o sesión inválida", content = @Content(schema = @Schema(implementation = ApiError.class), examples = @ExampleObject(value = "{\"status\":401,\"message\":\"No autenticado o sesión inválida.\",\"campos\":{}}"))),
+		@ApiResponse(responseCode = "403", description = "Requiere rol ADMIN", content = @Content(schema = @Schema(implementation = ApiError.class), examples = @ExampleObject(value = "{\"status\":403,\"message\":\"No tienes los permisos necesarios para acceder a este recurso.\",\"campos\":{}}"))),
+		@ApiResponse(responseCode = "404", description = "Producto no encontrado", content = @Content(schema = @Schema(implementation = ApiError.class), examples = @ExampleObject(value = "{\"status\":404,\"message\":\"Producto no encontrado.\",\"campos\":{}}"))),
+		@ApiResponse(responseCode = "409", description = "La categoría del producto está inactiva", content = @Content(schema = @Schema(implementation = ApiError.class), examples = @ExampleObject(value = "{\"status\":409,\"message\":\"No se puede activar el producto porque su categoría está inactiva.\",\"campos\":{}}")))
+	})
+	public ProductoResponse cambiarEstado(@PathVariable String id, @jakarta.validation.Valid @RequestBody EstadoActivoRequest request) {
+		return productoService.cambiarEstado(id, request.activo());
 	}
 }

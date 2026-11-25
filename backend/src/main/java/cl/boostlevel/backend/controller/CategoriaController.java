@@ -5,6 +5,7 @@ import java.util.List;
 
 import cl.boostlevel.backend.dto.categoria.CategoriaRequest;
 import cl.boostlevel.backend.dto.categoria.CategoriaResponse;
+import cl.boostlevel.backend.dto.EstadoActivoRequest;
 import cl.boostlevel.backend.service.CategoriaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -94,5 +96,21 @@ public class CategoriaController {
 	public ResponseEntity<Void> desactivar(@PathVariable String id) {
 		categoriaService.desactivar(id);
 		return ResponseEntity.noContent().build();
+	}
+
+	@PatchMapping("/{id}/estado")
+	@PreAuthorize("hasRole('ADMIN')")
+	@SecurityRequirement(name = "bearerAuth")
+	@Operation(summary = "Activar o desactivar categoría", description = "Mantiene la categoría y sus relaciones. Solo ADMIN puede cambiar el estado; no se desactiva si conserva productos activos.")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Estado actualizado"),
+		@ApiResponse(responseCode = "400", description = "Solicitud inválida", content = @Content(schema = @Schema(implementation = ApiError.class), examples = @ExampleObject(value = "{\"status\":400,\"message\":\"La solicitud contiene datos inválidos.\",\"campos\":{}}"))),
+		@ApiResponse(responseCode = "401", description = "No autenticado o sesión inválida", content = @Content(schema = @Schema(implementation = ApiError.class), examples = @ExampleObject(value = "{\"status\":401,\"message\":\"No autenticado o sesión inválida.\",\"campos\":{}}"))),
+		@ApiResponse(responseCode = "403", description = "Requiere rol ADMIN", content = @Content(schema = @Schema(implementation = ApiError.class), examples = @ExampleObject(value = "{\"status\":403,\"message\":\"No tienes los permisos necesarios para acceder a este recurso.\",\"campos\":{}}"))),
+		@ApiResponse(responseCode = "404", description = "Categoría no encontrada", content = @Content(schema = @Schema(implementation = ApiError.class), examples = @ExampleObject(value = "{\"status\":404,\"message\":\"Categoría no encontrada.\",\"campos\":{}}"))),
+		@ApiResponse(responseCode = "409", description = "La categoría conserva productos activos", content = @Content(schema = @Schema(implementation = ApiError.class), examples = @ExampleObject(value = "{\"status\":409,\"message\":\"La categoría tiene productos activos. Reasígnalos o desactívalos antes de desactivarla.\",\"campos\":{}}")))
+	})
+	public CategoriaResponse cambiarEstado(@PathVariable String id, @Valid @RequestBody EstadoActivoRequest request) {
+		return categoriaService.cambiarEstado(id, request.activo());
 	}
 }

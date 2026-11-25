@@ -42,7 +42,7 @@ public class Producto {
 
 	@Column(length = 200, nullable = false)
 	@NotBlank
-	@Pattern(regexp = "^img/[a-zA-Z0-9_.-]+$")
+	@Pattern(regexp = "^(img/[a-zA-Z0-9_.-]+|https://[A-Za-z0-9.-]+\\.supabase\\.co/storage/v1/object/public/[A-Za-z0-9_-]+/productos/[A-Fa-f0-9-]+\\.(jpg|png|webp))$")
 	private String imagen;
 
 	@Column(nullable = false)
@@ -109,6 +109,10 @@ public class Producto {
 
 	public void desactivar() {
 		this.activo = false;
+	}
+
+	public void activar() {
+		this.activo = true;
 	}
 
 	public boolean esCritico() {

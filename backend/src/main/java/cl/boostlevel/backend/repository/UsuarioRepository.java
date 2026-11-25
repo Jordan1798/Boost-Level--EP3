@@ -15,6 +15,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
 
 	Optional<Usuario> findByIdAndActivoTrue(UUID id);
 
+	Optional<Usuario> findByIdAndCorreoIgnoreCase(UUID id, String correo);
+
 	boolean existsByCorreoIgnoreCase(String correo);
 
 	boolean existsByCorreoIgnoreCaseAndIdNot(String correo, UUID id);

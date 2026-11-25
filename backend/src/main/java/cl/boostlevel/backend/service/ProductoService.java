@@ -88,9 +88,22 @@ public class ProductoService {
 
 	@Transactional
 	public void desactivar(String id) {
-		Producto producto = buscarActivo(id);
+		Producto producto = productoRepository.findById(id).orElseThrow(
+				() -> new ReglaNegocioException(HttpStatus.NOT_FOUND, "Producto no encontrado."));
 		producto.desactivar();
 		productoRepository.save(producto);
+	}
+
+	@Transactional
+	public ProductoResponse cambiarEstado(String id, boolean activo) {
+		Producto producto = productoRepository.findById(id).orElseThrow(
+				() -> new ReglaNegocioException(HttpStatus.NOT_FOUND, "Producto no encontrado."));
+		if (activo && !producto.getCategoria().isActivo()) {
+			throw new ReglaNegocioException(HttpStatus.CONFLICT,
+					"No se puede activar el producto porque su categoría está inactiva.");
+		}
+		if (activo) producto.activar(); else producto.desactivar();
+		return ProductoResponse.desde(productoRepository.save(producto));
 	}
 
 	private Producto buscarActivo(String id) {

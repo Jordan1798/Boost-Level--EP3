@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -53,6 +54,8 @@ class CatalogoCrudIntegrationTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.info.title").value("Boost Level API"))
 				.andExpect(jsonPath("$.paths['/api/v1/productos']").exists())
+			.andExpect(jsonPath("$.paths['/api/v1/productos/imagenes'].post.responses['200']").exists())
+			.andExpect(jsonPath("$.paths['/api/v1/productos/{id}/estado'].patch.responses['409']").exists())
 				.andExpect(jsonPath("$.paths['/api/v1/auth/registro'].post.responses['400'].content['application/json'].schema.$ref")
 						.value("#/components/schemas/ApiError"))
 				.andExpect(jsonPath("$.paths['/api/v1/auth/refresh'].post.description").exists())
@@ -72,6 +75,9 @@ class CatalogoCrudIntegrationTest {
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.message").value(
 						"No tienes los permisos necesarios para acceder a este recurso."));
+		mockMvc.perform(patch("/api/v1/productos/SIN1/estado").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"activo\":true}"))
+				.andExpect(status().isForbidden());
 	}
 
 	@Test
@@ -119,6 +125,15 @@ class CatalogoCrudIntegrationTest {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.campos.codigo").value("El código es inmutable."));
 
+		String imagenStorage = "https://project.supabase.co/storage/v1/object/public/boost-level-productos/productos/123e4567-e89b-12d3-a456-426614174000.webp";
+		mockMvc.perform(put("/api/v1/productos/T01").contentType(MediaType.APPLICATION_JSON)
+				.content("""
+						{"codigo":"T01","nombre":"Producto actualizado","descripcion":"Editado",
+						 "imagen":"%s","precio":12000,"precioOferta":null,
+						 "stock":5,"umbralCritico":2,"categoriaId":"%s"}
+						""".formatted(imagenStorage, categoriaId)))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.imagen").value(imagenStorage));
+
 		mockMvc.perform(delete("/api/v1/categorias/{id}", categoriaId))
 				.andExpect(status().isConflict());
 
@@ -135,8 +150,32 @@ class CatalogoCrudIntegrationTest {
 		List<String> codigosAdmin = JsonPath.read(catalogoAdmin, "$[*].codigo");
 		assertThat(codigosAdmin).contains("T01");
 
-		mockMvc.perform(get("/api/v1/productos/T01")).andExpect(status().isNotFound());
+		mockMvc.perform(patch("/api/v1/productos/T01/estado").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"activo\":true}"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.activo").value(true));
+		String reactivados = mockMvc.perform(get("/api/v1/productos")).andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+		assertThat((List<String>) JsonPath.read(reactivados, "$[*].codigo")).contains("T01");
+		mockMvc.perform(patch("/api/v1/productos/T01/estado").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"activo\":false}"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.activo").value(false));
+		mockMvc.perform(patch("/api/v1/categorias/{id}/estado", categoriaId).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"activo\":false}"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.activo").value(false));
+		mockMvc.perform(patch("/api/v1/productos/T01/estado").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"activo\":true}"))
+				.andExpect(status().isConflict());
+		mockMvc.perform(patch("/api/v1/categorias/{id}/estado", categoriaId).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"activo\":true}"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.activo").value(true));
+		mockMvc.perform(patch("/api/v1/productos/T01/estado").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"activo\":true}"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.activo").value(true));
+		mockMvc.perform(get("/api/v1/productos/T01")).andExpect(status().isOk());
+
+		mockMvc.perform(delete("/api/v1/productos/T01")).andExpect(status().isNoContent());
 		mockMvc.perform(delete("/api/v1/categorias/{id}", categoriaId)).andExpect(status().isNoContent());
+		mockMvc.perform(get("/api/v1/productos/T01")).andExpect(status().isNotFound());
 		mockMvc.perform(get("/api/v1/categorias/{id}", categoriaId)).andExpect(status().isNotFound());
 	}
 

@@ -65,13 +65,30 @@ public class CategoriaService {
 
 	@Transactional
 	public void desactivar(String id) {
-		Categoria categoria = buscarActiva(id);
+		Categoria categoria = categoriaRepository.findById(id)
+				.orElseThrow(() -> new ReglaNegocioException(HttpStatus.NOT_FOUND, "Categoría no encontrada."));
+		if (!categoria.isActivo()) return;
 		if (productoRepository.existsByCategoria_IdAndActivoTrue(id)) {
 			throw new ReglaNegocioException(HttpStatus.CONFLICT,
 					"La categoría tiene productos activos. Reasígnalos antes de desactivarla.");
 		}
 		categoria.desactivar();
 		categoriaRepository.save(categoria);
+	}
+
+	@Transactional
+	public CategoriaResponse cambiarEstado(String id, boolean activo) {
+		Categoria categoria = categoriaRepository.findById(id)
+				.orElseThrow(() -> new ReglaNegocioException(HttpStatus.NOT_FOUND, "Categoría no encontrada."));
+		if (activo) categoria.activar();
+		else {
+			if (productoRepository.existsByCategoria_IdAndActivoTrue(id)) {
+				throw new ReglaNegocioException(HttpStatus.CONFLICT,
+						"La categoría tiene productos activos. Reasígnalos o desactívalos antes de desactivarla.");
+			}
+			categoria.desactivar();
+		}
+		return CategoriaResponse.desde(categoriaRepository.save(categoria));
 	}
 
 	private Categoria buscarActiva(String id) {

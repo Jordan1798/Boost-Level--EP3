@@ -434,6 +434,16 @@ El repositorio frontend fue revisado por separado y no tenía cambios pendientes
 - **Mensaje sugerido:** `fix: admite clave secreta moderna de Supabase Storage`.
 - **Responsable:** no confirmado; no atribuido.
 
+## 2026-11-25 00:00:00 -03:00 - Corrección local del historial tras restaurar sesión
+
+- **Hallazgo:** en modo API había dos cargas iniciales concurrentes: una pública sin usuario desde `TiendaProvider` y otra con la sesión restaurada desde `SessionProvider`. La respuesta tardía podía reemplazar el estado del CLIENTE con una lista vacía. La pantalla también confundía error o estado aún no cargado con lista vacía.
+- **Cambios:** centralizar la carga inicial con la sesión restaurada; descartar respuestas obsoletas mediante secuencia de petición; mostrar `Cargando historial...`, error diferenciado y vacío solo tras una respuesta exitosa vacía.
+- **Archivos:** `frontend/src/contexto/SessionProvider.jsx`, `frontend/src/contexto/TiendaProvider.jsx`, `frontend/src/contexto/TiendaProvider.test.jsx`, `frontend/src/paginas/MiCuentaPage.jsx`, `frontend/src/paginas/MiCuentaPage.test.jsx` y esta bitácora.
+- **Pruebas:** Vitest 65/65; lint exitoso; build de producción exitoso. Las pruebas incluyen una carga pública antigua que termina después de la carga CLIENTE y restauración de sesión bajo StrictMode.
+- **Restricciones:** no se modificaron backend, PostgreSQL, Storage, Flyway ni AWS. Sin commit ni push; pendiente de revisión del usuario.
+- **Mensaje sugerido:** `fix: evita perder el historial al restaurar la sesión`.
+- **Responsable:** no confirmado; no atribuido.
+
 ## 2026-11-24 23:15:53 -03:00 - Cierre local de corrección de Storage y scripts EC2
 
 - **Contenido:** documentación actualizada para `SUPABASE_SECRET_KEY` (clave moderna, solo `apikey`) y `SUPABASE_SERVICE_ROLE_KEY` (JWT legacy); `update-ec2.sh` ejecuta `bash ./mvnw` y evita tuberías con `grep` bajo `pipefail`. Se aplicó el mismo arreglo de tuberías al health check `check-ec2.sh`.

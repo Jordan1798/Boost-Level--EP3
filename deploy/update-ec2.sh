@@ -11,10 +11,11 @@ PUBLIC_URL="${BOOSTLEVEL_PUBLIC_URL:-https://23.21.222.209}"
 cd "$REPO_DIR"
 [[ "$(git branch --show-current)" == main ]] || { echo 'El checkout debe estar en main.' >&2; exit 1; }
 [[ -z "$(git status --porcelain)" ]] || { echo 'El árbol Git tiene cambios locales; se cancela para preservarlos.' >&2; exit 1; }
-[[ "$(java -version 2>&1 | sed -nE 's/.*version \"([0-9]+).*/\1/p' | head -n1)" == 21 ]] || { echo 'Se requiere Java 21.' >&2; exit 1; }
+[[ "$(java -version 2>&1 | sed -nE '1s/.*version \"([0-9]+).*/\1/p')" == 21 ]] || { echo 'Se requiere Java 21.' >&2; exit 1; }
 [[ "$(node --version)" == v24.* ]] || { echo 'Se requiere Node.js 24.x.' >&2; exit 1; }
 [[ "$(npm --version)" == 11.* ]] || { echo 'Se requiere npm 11.x.' >&2; exit 1; }
-if ! sudo nginx -T 2>/dev/null | grep -Eq 'client_max_body_size[[:space:]]+([6-9]|[1-9][0-9]+)(\.[0-9]+)?m;'; then
+NGINX_CONFIG="$(sudo nginx -T 2>/dev/null)"
+if ! grep -Eq 'client_max_body_size[[:space:]]+([6-9]|[1-9][0-9]+)(\.[0-9]+)?m;' <<<"$NGINX_CONFIG"; then
   echo 'Nginx debe permitir al menos 6 MB para multipart (client_max_body_size 6m;).' >&2
   exit 1
 fi
@@ -24,7 +25,7 @@ RELEASE="$(date -u +%Y%m%d-%H%M%S)-$(git rev-parse --short HEAD)"
 export MAVEN_OPTS="${MAVEN_OPTS:--Xms128m -Xmx1536m}"
 (
   cd "$REPO_DIR/backend"
-  ./mvnw clean package
+  bash ./mvnw clean package
 )
 (
   cd "$REPO_DIR/frontend"
@@ -90,7 +91,13 @@ if ! sudo mv "$WEB_NEXT" "$WEB_DIR"; then
   exit 1
 fi
 
-if ! sudo nginx -t || ! curl -fsS --max-time 15 "$PUBLIC_URL/" >/dev/null || ! curl -fsS --max-time 15 "$PUBLIC_URL/api/v1/productos" >/dev/null || ! curl -fsS --max-time 15 "$PUBLIC_URL/swagger-ui/index.html" | grep -qi '<html' || ! curl -fsS --max-time 15 "$PUBLIC_URL/v3/api-docs" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert "openapi" in d and "paths" in d'; then
+if ! sudo nginx -t \
+  || ! curl -fsS --max-time 15 "$PUBLIC_URL/" -o /dev/null \
+  || ! curl -fsS --max-time 15 "$PUBLIC_URL/api/v1/productos" -o /dev/null \
+  || ! curl -fsS --max-time 15 "$PUBLIC_URL/swagger-ui/index.html" -o "$TMP_WEB/swagger-ui.html" \
+  || ! grep -qi '<html' "$TMP_WEB/swagger-ui.html" \
+  || ! curl -fsS --max-time 15 "$PUBLIC_URL/v3/api-docs" -o "$TMP_WEB/api-docs.json" \
+  || ! python3 -c 'import json,sys; d=json.load(open(sys.argv[1], encoding="utf-8")); assert "openapi" in d and "paths" in d' "$TMP_WEB/api-docs.json"; then
   echo 'La comprobación pública (incluido Swagger/OpenAPI) falló; se restaura el frontend previo y el JAR.' >&2
   sudo rm -rf "$WEB_DIR"
   sudo mv "$WEB_PREVIOUS" "$WEB_DIR"

@@ -173,7 +173,8 @@ Las respuestas de error usan el mismo DTO:
 | `CORS_ALLOWED_ORIGINS` | Orígenes web exactos separados por coma. Default de desarrollo: `http://localhost:5173,http://127.0.0.1:5173`. |
 | `SUPABASE_URL` | URL HTTPS del proyecto, usada solo por el servicio backend de imágenes. |
 | `SUPABASE_STORAGE_BUCKET` | Bucket Storage configurado en Supabase; propuesta `boost-level-productos`. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Clave de servidor para upload. Solo en el entorno protegido del backend; nunca en React ni en variables `VITE_*`. |
+| `SUPABASE_SECRET_KEY` | Clave moderna `sb_secret_` del servidor. Spring la envía solo en `apikey`; únicamente en el entorno protegido del backend, nunca en React ni en `VITE_*`. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Alternativa legacy: JWT `service_role`. Spring la envía en `apikey` y `Authorization: Bearer`; úsala solo si no se configura `SUPABASE_SECRET_KEY`. Nunca en React ni en `VITE_*`. |
 | `SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE` | Límite de una imagen, default `5MB`. |
 | `SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE` | Límite de petición multipart, default `6MB` para cabeceras; Nginx debe admitir al menos `6m`. |
 | `FLYWAY_ENABLED` | Flyway permanece desactivado por defecto. Habilítalo solo para una ejecución de migración planificada y con el historial de esquema revisado. Hibernate usa `ddl-auto=none`. |

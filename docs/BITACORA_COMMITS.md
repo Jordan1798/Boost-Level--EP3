@@ -424,3 +424,22 @@ El repositorio frontend fue revisado por separado y no tenía cambios pendientes
 - **Pruebas:** documentación solamente; las pruebas finales registradas arriba siguen aplicando porque no se modificó código.
 - **Mensaje del commit documental:** `docs: registra responsabilidades para revision EP3` (se integra al commit documental local más reciente para conservar los seis bloques).
 
+## 2026-11-24 23:11:36 -03:00 - Diagnóstico de autenticación de Supabase Storage
+
+- **Hallazgo MCP de solo lectura:** existe el bucket `boost-level-productos`, público para lectura, con límite de 5 MB y MIME JPEG/PNG/WEBP. Los logs de Storage registran solicitudes de inspección y carga con `AccessDenied`, `Invalid Compact JWS` y estado HTTP 400 (error interno 403). Los metadatos de Edge marcan las credenciales de esas solicitudes como no interpretables como JWT; no se leyó ni se mostró ningún valor secreto.
+- **Corrección local pendiente de revisión:** `SupabaseStorageService` envía claves `sb_secret_` solo en `apikey`; para `service_role` legacy JWT mantiene `apikey` y `Authorization: Bearer`. `application.properties` prefiere `SUPABASE_SECRET_KEY` y conserva `SUPABASE_SERVICE_ROLE_KEY` como compatibilidad. Se añadieron pruebas de ambos encabezados y de formato inválido.
+- **Archivos modificados:** `backend/src/main/java/cl/boostlevel/backend/service/SupabaseStorageService.java`, `backend/src/main/resources/application.properties`, `backend/src/test/java/cl/boostlevel/backend/service/SupabaseStorageServiceTest.java`, `backend/.env.example`, `deploy/backend.env.example` y esta bitácora.
+- **Pruebas:** suite backend Maven completa: BUILD SUCCESS, 55/55 pruebas aprobadas con H2. Este entorno ejecutó Java 24.0.2 con compilación `--release 21`; no se encontró un JDK 21 instalado aquí. Las pruebas específicas de Storage y autorización ADMIN fueron 9/9.
+- **Restricciones:** no se modificaron Supabase, Storage, base de datos, RLS, migraciones ni AWS. No se creó commit ni se hizo push. La carga real tras aplicar la corrección en EC2 queda pendiente.
+- **Mensaje sugerido:** `fix: admite clave secreta moderna de Supabase Storage`.
+- **Responsable:** no confirmado; no atribuido.
+
+## 2026-11-24 23:15:53 -03:00 - Cierre local de corrección de Storage y scripts EC2
+
+- **Contenido:** documentación actualizada para `SUPABASE_SECRET_KEY` (clave moderna, solo `apikey`) y `SUPABASE_SERVICE_ROLE_KEY` (JWT legacy); `update-ec2.sh` ejecuta `bash ./mvnw` y evita tuberías con `grep` bajo `pipefail`. Se aplicó el mismo arreglo de tuberías al health check `check-ec2.sh`.
+- **Archivos:** `backend/src/main/java/cl/boostlevel/backend/service/SupabaseStorageService.java`, `backend/src/main/resources/application.properties`, `backend/src/test/java/cl/boostlevel/backend/service/SupabaseStorageServiceTest.java`, `backend/.env.example`, `deploy/backend.env.example`, `deploy/update-ec2.sh`, `deploy/check-ec2.sh`, `deploy/README.md`, `docs/DEPLIEGUE_AWS.md`, `docs/INTEGRACION_FRONTEND.md` y `docs/BITACORA_COMMITS.md`.
+- **Verificación:** Maven `test`: BUILD SUCCESS, 55 pruebas, 0 fallos/errores/omitidas. `bash -n deploy/update-ec2.sh deploy/check-ec2.sh` y `git diff --check`: éxito. Las pruebas locales corrieron con Java 24.0.2 y compilación `--release 21`; Java 21 no está instalado en este entorno.
+- **Seguridad y alcance:** revisión del diff sin credenciales reales; las cadenas de credenciales son fixtures sintéticos de pruebas/placeholders. No se tocaron V1–V4, datos, Supabase, AWS ni funcionalidades ajenas a Storage/operación. Sin commit ni push.
+- **Mensaje sugerido:** `fix: corrige autenticacion de Storage y scripts EC2`.
+- **Responsable:** no confirmado; no atribuido.
+

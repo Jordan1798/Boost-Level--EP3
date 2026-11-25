@@ -56,7 +56,7 @@ public class AutenticacionService {
 	@Transactional
 	public AuthResponse registrar(RegistroRequest request) {
 		String correo = request.correo().trim().toLowerCase(Locale.ROOT);
-		String run = request.run().replaceAll("[.\\s-]", "").toUpperCase(Locale.ROOT);
+		String run = RunValidador.normalizar(request.run());
 		if (!correo.matches("^[^\\s@]+@(duoc\\.cl|profesor\\.duoc\\.cl|gmail\\.com)$"))
 			throw new ReglaNegocioException(HttpStatus.BAD_REQUEST, "El correo debe pertenecer a un dominio permitido.");
 		if (!request.password().equals(request.confirmarPassword()))

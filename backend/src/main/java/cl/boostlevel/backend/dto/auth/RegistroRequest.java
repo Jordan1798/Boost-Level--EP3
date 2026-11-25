@@ -4,11 +4,13 @@ import java.time.LocalDate;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 public record RegistroRequest(
-	@NotBlank @Pattern(regexp = "^[0-9]{7,8}[0-9Kk]$") String run,
+	@NotBlank(message = "Ingresa tu RUN.")
+	@Schema(description = "RUN con 7 u 8 dígitos y dígito verificador; puntos y guion son opcionales. Se normaliza antes de almacenarlo y no acredita identidad.", example = "12.345.678-K")
+	String run,
 	@NotBlank @Size(max = 50) String nombre,
 	@NotBlank @Size(max = 100) String apellidos,
 	@NotBlank @Email @Size(max = 100) String correo,

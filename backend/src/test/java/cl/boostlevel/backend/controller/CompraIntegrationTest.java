@@ -116,6 +116,29 @@ class CompraIntegrationTest {
 	}
 
 	@Test
+	void servidorIgnoraDescuentoEnviadoYProfesorDuocNoRecibeDescuentoDeClienteDuoc() throws Exception {
+		Producto producto = crearProducto(4, 30_000, 25_000L);
+		Usuario duoc = crearCliente("cliente-seguro-" + UUID.randomUUID().toString().substring(0, 8) + "@duoc.cl");
+		String token = login(duoc.getCorreo());
+		String intento = "descuento-no-confiable-" + UUID.randomUUID();
+		String solicitudManipulada = solicitud(intento, producto, 1, 25_000, "aceptado", "RETIRO", duoc.getCorreo())
+				.replace("\"resultadoSimulado\":\"aceptado\"", "\"descuento\":999999,\"total\":1,\"resultadoSimulado\":\"aceptado\"");
+		mockMvc.perform(post("/api/v1/compras").header("Authorization", "Bearer " + token)
+				.contentType(MediaType.APPLICATION_JSON).content(solicitudManipulada))
+				.andExpect(status().isCreated()).andExpect(jsonPath("$.subtotal").value(25_000))
+				.andExpect(jsonPath("$.descuento").value(5_000)).andExpect(jsonPath("$.total").value(20_000));
+
+		Usuario docente = crearCliente("docente-" + UUID.randomUUID().toString().substring(0, 8) + "@profesor.duoc.cl");
+		String tokenDocente = login(docente.getCorreo());
+		mockMvc.perform(post("/api/v1/compras").header("Authorization", "Bearer " + tokenDocente)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(solicitud("sin-descuento-" + UUID.randomUUID(), producto, 1, 25_000,
+						"aceptado", "RETIRO", docente.getCorreo())))
+				.andExpect(status().isCreated()).andExpect(jsonPath("$.descuento").value(0))
+				.andExpect(jsonPath("$.total").value(25_000));
+	}
+
+	@Test
 	void precioModificadoDesdeElResumenRequiereConfirmacionActualizada() throws Exception {
 		Producto producto = crearProducto(4, 18_000, null);
 		mockMvc.perform(post("/api/v1/compras").contentType(MediaType.APPLICATION_JSON)

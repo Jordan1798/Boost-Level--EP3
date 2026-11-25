@@ -80,6 +80,41 @@ class AutenticacionSecurityIntegrationTest {
 	}
 
 	@Test
+	void normalizaRunConPuntosYGuionYRechazaSuDuplicadoCanonico() throws Exception {
+		String email = "run-" + UUID.randomUUID().toString().substring(0, 8) + "@gmail.com";
+		String password = "ClaveSegura-EP3-2026";
+		String canonico = String.format("%08dK", Math.abs(UUID.randomUUID().hashCode()) % 100_000_000);
+		String conSeparadores = canonico.substring(0, 2) + "." + canonico.substring(2, 5) + "."
+				+ canonico.substring(5, 8) + "-" + canonico.substring(8);
+		String primerJson = registroJson(conSeparadores.toLowerCase(), email, password);
+		mockMvc.perform(post("/api/v1/auth/registro").contentType(MediaType.APPLICATION_JSON).content(primerJson))
+				.andExpect(status().isCreated());
+		assertThat(users.findByCorreoIgnoreCaseAndActivoTrue(email).orElseThrow().getRun()).isEqualTo(canonico);
+
+		String emailDistinto = "run-" + UUID.randomUUID().toString().substring(0, 8) + "@gmail.com";
+		mockMvc.perform(post("/api/v1/auth/registro").contentType(MediaType.APPLICATION_JSON)
+				.content(registroJson(canonico, emailDistinto, password)))
+				.andExpect(status().isConflict());
+	}
+
+	@Test
+	void runInvalidoDevuelveMensajeClaroEnEspanol() throws Exception {
+		String email = "run-" + UUID.randomUUID().toString().substring(0, 8) + "@gmail.com";
+		mockMvc.perform(post("/api/v1/auth/registro").contentType(MediaType.APPLICATION_JSON)
+				.content(registroJson("12.34-5678-K", email, "ClaveSegura-EP3-2026")))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.campos.run").value("Ingresa 7 u 8 dígitos y el dígito verificador, con puntos o guion opcionales."));
+	}
+
+	private String registroJson(String run, String email, String password) {
+		return """
+				{"run":"%s","nombre":"Cliente","apellidos":"Prueba","correo":"%s",
+				 "fechaNacimiento":"%s","region":"Valparaíso","comuna":"Valparaíso",
+				 "direccion":"Calle de prueba 123","password":"%s","confirmarPassword":"%s"}
+				""".formatted(run, email, LocalDate.now().minusYears(25), password, password);
+	}
+
+	@Test
 	void cambioDePasswordVerificaActualConfirmaYRevocaTodasLasSesiones() throws Exception {
 		String email = "pwd-" + UUID.randomUUID().toString().substring(0, 8) + "@gmail.com";
 		String actual = "ClaveActual-Segura-2026";

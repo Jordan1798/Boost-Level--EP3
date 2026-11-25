@@ -16,8 +16,8 @@ public record ProductoRequest(
 		String nombre,
 		@Size(max = 500, message = "La descripción admite hasta 500 caracteres.")
 		String descripcion,
-		@NotBlank(message = "Indica una ruta de imagen local.")
-		@Pattern(regexp = "^img/[a-zA-Z0-9_.-]+$", message = "La imagen debe estar dentro de img/.")
+		@NotBlank(message = "Indica una ruta de imagen.")
+		@Pattern(regexp = "^(img/[a-zA-Z0-9_.-]+|https://[A-Za-z0-9.-]+\\.supabase\\.co/storage/v1/object/public/[A-Za-z0-9_-]+/productos/[A-Fa-f0-9-]+\\.(jpg|png|webp))$", message = "La imagen debe ser una ruta local existente o una URL pública de Supabase Storage.")
 		@Size(max = 200, message = "La ruta de imagen admite hasta 200 caracteres.")
 		String imagen,
 		@NotNull(message = "El precio es obligatorio.")

@@ -79,6 +79,8 @@ public class SeguridadConfig {
 						.requestMatchers(HttpMethod.POST, "/api/v1/compras").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/v1/compras/mias", "/api/v1/compras/mias/**").hasRole("CLIENTE")
 						.requestMatchers(HttpMethod.PATCH, "/api/v1/auth/password").authenticated()
+						.requestMatchers(HttpMethod.POST, "/api/v1/productos/imagenes").hasRole("ADMIN")
+						.requestMatchers("/api/v1/auth/perfil", "/api/v1/auth/perfil/**").authenticated()
 						.requestMatchers(HttpMethod.GET, "/api/v1/categorias", "/api/v1/categorias/**",
 								"/api/v1/productos", "/api/v1/productos/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/v1/admin/**").hasAnyRole("ADMIN", "VENDEDOR")

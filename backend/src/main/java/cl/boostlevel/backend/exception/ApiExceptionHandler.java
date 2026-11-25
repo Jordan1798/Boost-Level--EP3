@@ -16,6 +16,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -40,6 +41,13 @@ public class ApiExceptionHandler {
 			HttpMessageNotReadableException.class })
 	public ResponseEntity<ApiError> manejarSolicitudInvalida(Exception ex, HttpServletRequest request) {
 		return respuesta(HttpStatus.BAD_REQUEST, "La solicitud contiene datos inválidos.", Map.of(), request);
+	}
+
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	public ResponseEntity<ApiError> manejarTamanoMaximo(MaxUploadSizeExceededException ex, HttpServletRequest request) {
+		return respuesta(HttpStatus.PAYLOAD_TOO_LARGE,
+				"La solicitud supera el tamaño máximo permitido para la carga.",
+				Map.of("archivo", "El máximo permitido es 5 MB."), request);
 	}
 
 	@ExceptionHandler(DataIntegrityViolationException.class)

@@ -1,0 +1,5 @@
+out/
+*.tar.gz
+*.jar
+*.env
+!backend.env.example

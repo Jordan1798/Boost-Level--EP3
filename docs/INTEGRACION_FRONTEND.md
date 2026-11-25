@@ -16,7 +16,7 @@ Ante `401`, si conservas el refresh token puedes llamar una vez a `/auth/refresh
 |---|---|
 | Invitado | Catálogo público, registro/login y `POST /compras`. No puede consultar historial. |
 | CLIENTE | Acceso de invitado, cambio de su contraseña, compra autenticada y lectura exclusiva de sus boletas. |
-| VENDEDOR | Lectura del catálogo administrativo y de ventas confirmadas. No gestiona usuarios/categorías, no modifica productos y no compra como cliente. |
+| VENDEDOR | Lectura de productos/stock, pedidos y comprobantes, además de su perfil propio. No gestiona usuarios/categorías, no modifica catálogo, no escribe en Storage ni compra como cliente. |
 | ADMIN | Administración de productos, categorías y usuarios y lectura de ventas confirmadas. Una sesión ADMIN no puede realizar compras; checkout queda disponible para invitado o CLIENTE. |
 
 ## Contratos de endpoints
@@ -27,17 +27,21 @@ Ante `401`, si conservas el refresh token puedes llamar una vez a `/auth/refresh
 
 | Método y ruta | Acceso | Body | Respuesta y errores |
 |---|---|---|---|
-| `POST /auth/registro` | Público | `RegistroRequest` | `201 AuthResponse`; `400` validación/dominio/edad/contraseña; `409` correo o RUN duplicado. Siempre crea CLIENTE. |
+| `POST /auth/registro` | Público | `RegistroRequest` | `201 AuthResponse`; `400` validación/dominio/edad/contraseña; `409` correo o RUN duplicado. Siempre crea CLIENTE. RUN acepta puntos y guion opcionales, valida formato, se normaliza antes de guardar y se compara por su forma canónica. No verifica identidad ni el dígito verificador. |
 | `POST /auth/login` | Público | `LoginRequest` | `200 AuthResponse`; `400` formato; `401` credenciales incorrectas. |
 | `POST /auth/refresh` | Público | `RefreshRequest` | `200 AuthResponse`; `400` body inválido; `401` refresh inválido, usado, expirado o revocado. Cada refresh se consume una sola vez. |
 | `POST /auth/logout` | Autenticado, cualquier rol | — | `200 {"mensaje":"Sesión cerrada correctamente."}`; `401` token ausente, inválido, expirado o revocado. Revoca toda la sesión. |
 | `PATCH /auth/password` | Autenticado, cualquier rol | `CambioPasswordRequest` | `204`; `400` contraseña actual incorrecta, nueva inválida o confirmación distinta; `401` sesión inválida. Revoca todas las sesiones del usuario, incluida la actual. |
+| `GET /auth/perfil` | Autenticado, cualquier rol | — | `200 PerfilPropioResponse`; `401` sesión inválida. La identidad viene del JWT. |
+| `PUT /auth/perfil` | Autenticado, cualquier rol | `PerfilPropioRequest` | `200 PerfilPropioResponse`; `400` datos personales inválidos; `401` sesión inválida. Solo permite nombre, apellidos y datos de dirección; correo, RUN, rol y estado quedan protegidos. |
 
 `RegistroRequest`: `run`, `nombre`, `apellidos`, `correo`, `fechaNacimiento` (`YYYY-MM-DD`), `region`, `comuna`, `direccion`, `password`, `confirmarPassword`. Correo permitido: `duoc.cl`, `profesor.duoc.cl` o `gmail.com`; requiere mayoría de edad. Contraseña de mínimo 12 caracteres y máximo 72 bytes para BCrypt.
 
 `LoginRequest`: `correo`, `password`. `RefreshRequest`: `refreshToken`. `CambioPasswordRequest`: `passwordActual`, `nuevaPassword`, `confirmarPassword`.
 
 `AuthResponse`: `accessToken`, `tokenType` (`Bearer`), `refreshToken`, `accessTokenExpiresAt`, `id`, `correo`, `nombre`, `rol`.
+
+`PerfilPropioRequest`: `nombre`, `apellidos`, `region`, `comuna`, `direccion`. `PerfilPropioResponse` entrega `id`, `run`, esos datos personales, `correo`, `fechaNacimiento`, `rol` y `activo`; nunca devuelve contraseña ni hash.
 
 ### Catálogo público
 
@@ -61,11 +65,16 @@ Ante `401`, si conservas el refresh token puedes llamar una vez a `/auth/refresh
 | `POST /productos` | ADMIN | `ProductoRequest` | `201 ProductoResponse`; `400` campos/reglas; `401`, `403`; `409` código duplicado. |
 | `PUT /productos/{id}` | ADMIN | `ProductoRequest` completo | `200 ProductoResponse`; `400` datos o código inmutable; `401`, `403`; `404` producto; `400` categoría inactiva. |
 | `DELETE /productos/{id}` | ADMIN | — | `204` baja lógica; `401`, `403`; `404` producto. |
+| `PATCH /productos/{id}/estado` | ADMIN | `{"activo":true}` o `false` | `200 ProductoResponse`; `400`, `401`, `403`, `404`; `409` si se activa con categoría inactiva. Conserva relaciones y compras anteriores. |
+| `POST /productos/imagenes` | Solo ADMIN | `multipart/form-data`, parte `archivo` | `200 {"url":"https://..."}`; `400` archivo/formato/tamaño; `401`, `403`; `413` solicitud multipart mayor a 6 MB; `502` Storage; `503` Storage no configurado. VENDEDOR no puede escribir en Storage ni cargar, reemplazar o asociar imágenes. |
 | `POST /categorias` | ADMIN | `CategoriaRequest` | `201 CategoriaResponse`; `400` nombre inválido; `401`, `403`; `409` nombre duplicado. |
 | `PUT /categorias/{id}` | ADMIN | `CategoriaRequest` | `200 CategoriaResponse`; `400` nombre inválido; `401`, `403`; `404` categoría; `409` nombre duplicado. |
 | `DELETE /categorias/{id}` | ADMIN | — | `204` baja lógica; `401`, `403`; `404` categoría; `409` si tiene productos activos. |
+| `PATCH /categorias/{id}/estado` | ADMIN | `{"activo":true}` o `false` | `200 CategoriaResponse`; `400`, `401`, `403`, `404`; `409` al desactivar mientras conserve productos activos. |
 
-`ProductoRequest`: `codigo`, `nombre`, `descripcion`, `imagen` (ruta local `img/...`), `precio` (entero CLP), `precioOferta` (entero CLP o null, debe ser menor al precio base), `stock`, `umbralCritico` (entero o null), `categoriaId`. El código del producto es inmutable al actualizar. `CategoriaRequest`: `nombre`.
+`ProductoRequest`: `codigo`, `nombre`, `descripcion`, `imagen` (ruta local `img/...` o URL pública generada bajo Supabase Storage), `precio` (entero CLP), `precioOferta` (entero CLP o null, debe ser menor al precio base), `stock`, `umbralCritico` (entero o null), `categoriaId`. El código del producto es inmutable al actualizar. `CategoriaRequest`: `nombre`.
+
+La carga solo admite firmas binarias reales JPG/JPEG, PNG y WEBP, con máximo 5 MB. El nombre es aleatorio y único; la API no reemplaza objetos y no borra fotografías antiguas, incluso al sustituirlas en un producto, para no romper referencias históricas. La `service_role` key permanece en el servidor Spring; React recibe solamente la URL pública del bucket.
 
 ### Usuarios
 
@@ -79,6 +88,7 @@ Todas estas rutas requieren ADMIN. El rol solo puede asignarse desde las operaci
 | `PUT /admin/usuarios/{id}` | `UsuarioAdminUpdateRequest` | `200 UsuarioAdminResponse`; `400` campos; `401`, `403`; `404` usuario; `409` correo duplicado o último ADMIN. |
 | `PATCH /admin/usuarios/{id}/password` | `RestablecerPasswordRequest` | `204`; `400` contraseña no cumple política; `401`, `403`; `404` usuario inactivo/inexistente. Revoca sus sesiones. |
 | `DELETE /admin/usuarios/{id}` | — | `204` baja lógica y revocación; `401`, `403`; `404`; `409` si es el último ADMIN activo. |
+| `PATCH /admin/usuarios/{id}/estado` | `{"activo":true}` o `false` | `200 UsuarioAdminResponse`; `400`, `401`, `403`, `404`; `409` al auto desactivarse o desactivar al último ADMIN. Desactivar revoca sesiones. |
 
 `UsuarioAdminCreateRequest`: `run`, `nombre`, `apellidos`, `correo`, `fechaNacimiento`, `region`, `comuna`, `direccion`, `rol` (`ADMIN`, `VENDEDOR`, `CLIENTE`), `password`.
 
@@ -100,7 +110,11 @@ Todas estas rutas requieren ADMIN. El rol solo puede asignarse desde las operaci
 
 `contacto`: `nombre`, `apellidos`, `correo` (dominios permitidos: `duoc.cl`, `profesor.duoc.cl`, `gmail.com`). `entrega`: `modalidad` (`DOMICILIO` o `RETIRO`, acepta minúsculas), y para domicilio `regionId`, `comunaId`, `direccion`. En retiro los campos de dirección pueden omitirse. El costo de ambas modalidades es cero según EP2.
 
-El descuento es 20% del subtotal a precio vigente solo para CLIENTE activo autenticado cuyo correo termina exactamente en `@duoc.cl`; se aplica también sobre precios de oferta y se redondea al peso. Invitados y otros dominios no reciben descuento.
+El descuento es 20% del subtotal a precio vigente solo para CLIENTE activo autenticado cuyo correo termina exactamente en `@duoc.cl`; se aplica también sobre precios de oferta y se redondea al peso. Invitados y otros dominios no reciben descuento. Aunque `profesor.duoc.cl` sea dominio admitido para registro/contacto, no recibe el descuento de CLIENTE `@duoc.cl`. React puede mostrar el cálculo como ayuda visual; el backend vuelve a calcularlo desde el usuario autenticado y el catálogo, e ignora cualquier `descuento` o `total` añadido al JSON.
+
+### Mi cuenta e historial del CLIENTE
+
+Después de iniciar sesión, el enlace con el nombre lleva a `/mi-cuenta` para CLIENTE y VENDEDOR. La vista propia del CLIENTE obtiene su perfil desde `GET /auth/perfil`, guarda campos autorizados con `PUT /auth/perfil`, carga el historial con `GET /compras/mias` y abre cada comprobante mediante `GET /compras/mias/{id}`. No se envía un ID de cliente: el backend determina la identidad por JWT y limita la consulta a boletas confirmadas de ese usuario; una boleta ajena responde 404. El VENDEDOR ve solamente su perfil y no la sección de compras propias. ADMIN conserva acceso directo a su panel y su pantalla de perfil administrativa.
 
 Ejemplo de compra simulada:
 
@@ -157,6 +171,11 @@ Las respuestas de error usan el mismo DTO:
 | `DB_PASSWORD` | Contraseña PostgreSQL; requerida, no se guarda en el código. |
 | `JWT_SECRET` | Clave HS256 codificada en Base64, mínimo 32 bytes. Mantén el mismo valor entre réplicas/despliegues para conservar sesiones. |
 | `CORS_ALLOWED_ORIGINS` | Orígenes web exactos separados por coma. Default de desarrollo: `http://localhost:5173,http://127.0.0.1:5173`. |
+| `SUPABASE_URL` | URL HTTPS del proyecto, usada solo por el servicio backend de imágenes. |
+| `SUPABASE_STORAGE_BUCKET` | Bucket Storage configurado en Supabase; propuesta `boost-level-productos`. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Clave de servidor para upload. Solo en el entorno protegido del backend; nunca en React ni en variables `VITE_*`. |
+| `SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE` | Límite de una imagen, default `5MB`. |
+| `SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE` | Límite de petición multipart, default `6MB` para cabeceras; Nginx debe admitir al menos `6m`. |
 | `FLYWAY_ENABLED` | Flyway permanece desactivado por defecto. Habilítalo solo para una ejecución de migración planificada y con el historial de esquema revisado. Hibernate usa `ddl-auto=none`. |
 | `BOOSTLEVEL_BOOTSTRAP_ADMIN_ENABLED` | Default `false`. Solo para provisionar el primer ADMIN; desactívalo inmediatamente tras el arranque. |
 | `BOOTSTRAP_ADMIN_RUN`, `BOOTSTRAP_ADMIN_NOMBRE`, `BOOTSTRAP_ADMIN_APELLIDOS`, `BOOTSTRAP_ADMIN_CORREO`, `BOOTSTRAP_ADMIN_FECHA_NACIMIENTO`, `BOOTSTRAP_ADMIN_REGION`, `BOOTSTRAP_ADMIN_COMUNA`, `BOOTSTRAP_ADMIN_DIRECCION`, `BOOTSTRAP_ADMIN_PASSWORD` | Requeridas únicamente durante el provisionamiento inicial activado. Gestiona la contraseña en el almacén de secretos y no la publiques. |
@@ -215,6 +234,8 @@ Realiza estas comprobaciones con cuentas y productos de prueba autorizados. Cat�
 3. **Login/registro**: inicia sesión con cuentas de prueba ya existentes para cada rol. Verifica rechazo de contraseña incorrecta y validaciones de registro. No uses ni compartas contraseñas reales en capturas. Inspecciona `sessionStorage`: access token, refresh token y perfil mínimo; en `localStorage` no deben guardarse tokens.
 4. **CLIENTE**: confirma acceso a perfil, carrito, checkout e historial propio. Comprueba que la UI impide entrar al panel administrativo y que una llamada protegida a recursos de otros usuarios responde `403` o `404` según la ruta.
 5. **ADMIN**: en el panel, lista y administra productos, categorías y usuarios con registros de prueba. Prueba crear, editar y baja lógica (confirmando el estado inactivo); verifica errores de validación y duplicados. Confirma que no se exponen hashes ni campos de contraseña. No desactives el último ADMIN.
+   Prueba también reactivar el registro. Debe cambiar a activo al responder el API; no debe borrarse historial, y una categoría con productos activos no debe desactivarse. Un producto ligado a categoría inactiva no se puede activar.
+   En el formulario de producto, selecciona una imagen válida, revisa la vista previa y reemplaza una foto ya asociada. Verifica JPG, PNG y WEBP, archivo >5 MB, archivo de texto renombrado a `.png`, error de Storage y URL final. Las imágenes antiguas `img/...` deben continuar funcionando. Solo ADMIN puede cargar fotos.
 6. **VENDEDOR**: verifica lectura de catálogo administrativo y ventas confirmadas. Las opciones de edición, categorías y administración de usuarios no deben estar disponibles; prueba también la ruta directa y espera `403` desde el backend.
 7. **Compra exitosa**: compra un producto de prueba con stock suficiente. Revisa la boleta, detalle y precio histórico; confirma que el stock baja exactamente una vez y que aparece en historial del cliente o ventas administrativas. Repite la misma solicitud/idempotency key solo si el flujo de prueba permite reutilizarla y verifica que no duplica boleta ni descuento.
 8. **Compra rechazada/sin stock**: simula pago rechazado y confirma que no se crea boleta ni cambia el stock. Intenta comprar más unidades que el stock y confirma conflicto sin stock negativo.
@@ -248,33 +269,72 @@ Después de preparar el árbol integrado, el 23/11/2026 se volvieron a ejecutar 
 
 ## Despliegue en AWS
 
-1. Desde la raíz del repositorio, compila con Java 21: `Set-Location backend; .\mvnw.cmd clean package`. El artefacto es `backend/target/backend-0.0.1-SNAPSHOT.jar`.
-2. Configura las variables anteriores en el entorno de ejecución (por ejemplo, Secrets Manager más la definición ECS o variables protegidas del servicio). No copies secretos a GitHub ni hornees `.env` dentro de la imagen.
-3. Define `DB_URL`, `DB_USERNAME` y `DB_PASSWORD` con los datos PostgreSQL del entorno; exige TLS (`sslmode=require`) y permite tráfico de salida desde la tarea/instancia hacia el host de base de datos.
-4. Genera `JWT_SECRET` una vez de forma segura (32 bytes aleatorios en Base64) y conserva ese secreto en el almacén. No lo regeneres en cada inicio ni uses el valor de pruebas.
+El despliegue reportado por el equipo ya está activo en AWS Academy Learner Lab. La topología, rutas, HTTPS, renovación Certbot, CORS, systemd, Swagger y scripts de actualización están documentados en [`DEPLIEGUE_AWS.md`](DEPLIEGUE_AWS.md). La interfaz pública vigente reportada es `https://23.21.222.209`; el backend Spring Boot escucha solo en `127.0.0.1:8080`.
 
-Ejemplo PowerShell para generar el valor aleatorio; guarda la salida directamente en el almacén de secretos del ambiente:
+En producción `VITE_API_BASE_URL=/api/v1` usa el mismo origen HTTPS. `CORS_ALLOWED_ORIGINS` debe coincidir exactamente con `https://23.21.222.209`; no se usa comodín. Flyway y el bootstrap ADMIN permanecen desactivados y Hibernate usa `ddl-auto=none`.
 
-```powershell
-$bytes = [byte[]]::new(32)
-[System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
-[Convert]::ToBase64String($bytes)
-```
-5. Define `CORS_ALLOWED_ORIGINS` con el dominio HTTPS real del frontend y, si se necesita, el localhost de desarrollo. La configuración rechaza `*`; no usa cookies cross-site.
-6. Deja `FLYWAY_ENABLED=false` mientras no haya una decisión explícita sobre las migraciones del ambiente. Antes de habilitarlo, revisa `flyway_schema_history` y la versión aplicada; no dependas de `ddl-auto` para alterar el esquema.
-7. Expón HTTPS mediante el balanceador/reverse proxy y limita el acceso directo a la instancia. El proceso escucha en `PORT`; configura el puerto destino del target group igual. Hikari usa un máximo de 5 conexiones por instancia, por lo que considera el total de réplicas frente al límite de PostgreSQL.
-8. Esta versión no agrega Actuator ni una ruta nueva de health. Para liveness puede consultarse `GET /v3/api-docs`; para comprobar también la conexión de lectura a base de datos, usa `GET /api/v1/productos`.
+El equipo reportó `GET /api/v1/productos` HTTP 200, build backend exitoso, 33/33 pruebas Vitest en AWS y renovación simulada del certificado exitosa. En una comprobación posterior del 24/11/2026 el equipo verificó Swagger y OpenAPI mediante HTTPS; el detalle está en `DEPLIEGUE_AWS.md`. Los endpoints de negocio mantienen JWT y roles según `SeguridadConfig`.
 
-Arranque directo para verificar el artefacto con el entorno ya configurado:
+Los comandos locales y las pruebas automatizadas documentadas anteriormente no se modifican; las suites H2/Vitest no equivalen a comprobaciones en AWS/Supabase.
 
-```powershell
-$env:PORT = '8080'
-$env:DB_URL = 'jdbc:postgresql://<host>:5432/postgres?sslmode=require'
-$env:DB_USERNAME = '<usuario>'
-$env:DB_PASSWORD = '<obtener-desde-almacen-de-secretos>'
-$env:JWT_SECRET = '<base64-de-32-bytes-aleatorios>'
-$env:CORS_ALLOWED_ORIGINS = 'https://frontend.example.com'
-java -jar backend/target/backend-0.0.1-SNAPSHOT.jar
-```
+## Autorización verificada desde Swagger en AWS — 24/11/2026
 
-El frontend React usa Axios para catálogo, sesión, checkout y administración; conserva localmente el carrito y vuelve a consultar productos, categorías, usuarios y ventas desde la API. Los tokens se guardan en `sessionStorage`, el refresh rota el par y VENDEDOR tiene vistas de lectura. La integración manual contra Supabase reportada por el equipo se resume en “Resultados de integración manual”; las pruebas Vitest automatizadas no sustituyen esa validación de red.
+Resultados manuales comunicados por el equipo. No se registran JWT, Refresh Tokens, correos ni datos personales.
+
+| Solicitud | Resultado esperado y observado |
+|---|---|
+| `GET /api/v1/productos` sin JWT | `200` |
+| `GET /api/v1/admin/usuarios` sin JWT | `401` |
+| `GET /api/v1/admin/usuarios` como VENDEDOR | `403` |
+| `GET /api/v1/admin/ventas` como VENDEDOR | `200` |
+| `GET /api/v1/admin/usuarios` como ADMIN | `200` |
+| `GET /api/v1/admin/usuarios` como CLIENTE | `403` |
+| `GET /api/v1/compras/mias` como CLIENTE | `200`, muestra solo sus dos compras |
+| `GET /api/v1/compras/mias/{id}` con boleta ajena | `404` |
+| Reutilizar JWT de CLIENTE tras logout | `401` |
+
+El equipo reportó las nueve verificaciones exitosas. Las suites automatizadas locales no simulan esta ejecución contra AWS.
+
+## Validación del RUN y compras con descuento en AWS — 24/11/2026
+
+El equipo informó un registro con correo de prueba `@duoc.cl`, compra aprobada y descuento calculado a partir del dominio. Para Catan, el precio reportado fue `$29.990`, descuento `$5.998` y total `$23.992`; comprobante `A6D6EFB3`. El producto comenzó con 15 unidades; rechazo mantuvo 15, compra normal aprobada dejó 14 y compra Duoc aprobada dejó 13. El panel mostró cuatro pedidos confirmados y `$149.966` en ventas simuladas. Al fijar temporalmente un umbral crítico de 15, Catan con 13 unidades apareció en Stock crítico y el indicador subió de cero a un producto.
+
+El 20% se aplica por el dominio del correo; ese criterio no verifica identidad ni condición institucional. Estas son pruebas manuales informadas por el equipo, no una validación ejecutada desde esta sesión.
+
+La sección administrativa **Reportes** usa pedidos confirmados ya cargados por la aplicación, permite filtrar desde/hasta y presenta ventas por día, productos y unidades más vendidos, descuentos y total del período. **No se implementa exportación CSV:** el ERS (RF-19) y la planilla de requisitos exigen indicadores de pedidos, ventas y stock crítico, pero no mencionan CSV.
+
+## Pruebas adicionales reportadas por el equipo — 2026-11-24 (AWS)
+
+El equipo informó estas comprobaciones directas en la versión que ya estaba desplegada. No se repitieron desde esta sesión y no prueban la nueva sección Mi cuenta, que debe validarse después de desplegar esta revisión.
+
+| Rol/flujo | Resultado comunicado |
+|---|---|
+| ADMIN | Login y persistencia tras F5; recuperación de pedidos históricos y listado de usuarios; creación de MANDO `00075`, edición de descripción/precios/stock/umbral, baja lógica y desaparición del catálogo público. |
+| VENDEDOR | Login; consulta de productos/stock, pedidos y comprobantes; redirección al intentar abrir una ruta exclusiva de ADMIN. |
+| CLIENTE | Login y agregar Catan al carrito; pago rechazado mantiene stock en 15; compra aprobada reduce stock de 15 a 14; comprobante `D1ECC63B` reportado por `$29.990`; consulta HTTPS del stock actualizado con `200`. |
+| Sección de cuenta | La interfaz anterior enviaba el nombre al catálogo y el historial propio aún no estaba comprobado visualmente. Esta revisión implementa `/mi-cuenta` y añade prueba Vitest de carga del perfil, historial y comprobante; la prueba manual contra AWS queda pendiente tras publicar/desplegar. |
+
+## Pruebas administrativas adicionales reportadas por el equipo — 2026-11-24 (AWS)
+
+Estas acciones fueron comunicadas por el equipo como realizadas directamente en AWS. No se repitieron desde esta sesión y no se incluyen identificadores personales ni credenciales.
+
+| Área | Resultado comunicado |
+|---|---|
+| Categorías | Se listaron las nueve originales; se creó “Teclados Gamer”, se renombró a “Teclados Gamerrr” y se comprobó persistencia tras F5. La baja lógica fue exitosa. Se rechazó desactivar “Juegos de Mesa” porque mantiene productos activos y se mostró el mensaje de regla de negocio. |
+| Usuarios | Se listaron cuatro cuentas; ADMIN creó un segundo VENDEDOR, se rechazó `example.com` por dominio no permitido, se validaron dominios permitidos, se editó el apellido y se desactivó lógicamente la cuenta. El login de esa cuenta inactiva fue rechazado. El recuento comunicado después fue cinco usuarios: cuatro activos y uno inactivo. |
+| Perfil ADMIN | La dirección se editó y se confirmó guardada en el detalle administrativo del usuario. Después de F5, el formulario de perfil dejó apellidos, región, comuna y dirección vacíos. Esta revisión cambia la ruta ADMIN para reutilizar `GET/PUT /api/v1/auth/perfil`, espera el GET antes de mostrar el formulario y añade pruebas para ADMIN, VENDEDOR y CLIENTE. La corrección local aún requiere despliegue y prueba manual en AWS. |
+| Reportes | El equipo confirmó que la versión antigua repetía Resumen. La versión diferenciada con fechas, ventas por día, productos/unidades, descuentos y total del período todavía debe probarse manualmente en AWS. |
+
+### Estado de datos de prueba comunicado para validar el despliegue
+
+El equipo informó que al preparar la siguiente validación se encontraban MANDO (`00075`) inactivo, “Teclados Gamerrr” inactiva, el segundo VENDEDOR inactivo, Catan con 13 unidades y umbral crítico 15, cuatro pedidos confirmados, `$149.966` de ventas simuladas acumuladas y un producto crítico. Son valores reportados; esta sesión no consultó ni modificó AWS o Supabase. Se recomienda usarlos para comprobar reactivación, persistencia e indicadores tras desplegar.
+
+### Carga del perfil y notificaciones en esta revisión local
+
+La pantalla ADMIN `/admin/perfil` reutiliza Mi cuenta y los endpoints propios. En modo API el formulario permanece en carga hasta recibir el perfil autenticado; una respuesta fallida deja el formulario oculto para impedir guardar valores vacíos. El resultado del GET, y no el objeto de sesión restaurado desde almacenamiento local, alimenta los campos. Los avisos globales de éxito se cierran en 3 segundos y los de error en 5; el cambio de ruta y el botón X los cierran antes. Los errores de campo se representan por separado y no usan el temporizador global.
+
+Las pruebas locales nuevas cubren estos comportamientos y el acceso al perfil de los tres roles. No equivalen a una sesión contra AWS ni sustituyen la comprobación manual pendiente de Mi cuenta y Reportes después del despliegue.
+
+## Encendido y persistencia reportados por el equipo — 2026-11-24
+
+Después de apagar y encender EC2, el equipo comprobó que la Elastic IP permaneció asociada, Nginx y Spring Boot arrancaron automáticamente y la API respondió por HTTPS. También confirmó que Catan conserva 13 unidades y umbral crítico 15. Las variables `SUPABASE_URL`, `SUPABASE_STORAGE_BUCKET` y `SUPABASE_SERVICE_ROLE_KEY` están configuradas en EC2; su funcionamiento de carga sigue pendiente de una prueba funcional. Esta información fue reportada por el equipo; no se consultó ni modificó infraestructura desde esta sesión.

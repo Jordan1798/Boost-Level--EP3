@@ -2,6 +2,8 @@
 
 Esta relación se basa exclusivamente en los metadatos Git de los repositorios fuente importados. No reconstruye tareas a partir de nombres de archivos ni asigna trabajo por conveniencia.
 
+Las tablas de abajo describen los historiales fuente antes de la integración y saneamiento. Para los autores registrados en la historia publicable actual, consulta `git log`; las responsabilidades de revisión/defensa indicadas al final no cambian ni prueban por sí mismas la autoría Git.
+
 ## Historial backend
 
 | Commit original | Mensaje | Autor registrado |
@@ -50,3 +52,15 @@ Los hashes de la izquierda identifican los commits originales; los de la derecha
 | Frontend | `a7c95b7` | `101050d` | 2026-11-22 20:27:39 -03:00 | `fix: desactiva datos demo en modo API` |
 
 La verificación comparó autor, correo de autor, fecha y hora de autor, committer, fecha y hora de commit y mensaje de cada commit fuente. No hubo discrepancias. Los commits de integración que descienden de los cambios sanitizados también tienen nuevos hashes.
+
+## Responsabilidades para revisión y defensa — 2026-11-24
+
+El equipo distribuyó estos bloques para que cada integrante los revise y pueda explicarlos en la defensa. Este reparto es una guía de responsabilidad académica; no se usa como evidencia para reatribuir commits.
+
+| Integrante | Bloques a revisar y explicar |
+|---|---|
+| Jordan Guzmán (`Jordan1798`) | Normalización de RUN, reglas del descuento Duoc y carga segura de imágenes en Supabase Storage. |
+| Mario Tepe (`MarioTepe`) | Administración de catálogo, bajas lógicas y reportes por período de ventas. |
+| Luis Contreras (`Luis007contreras`) | Perfiles, notificaciones, documentación y despliegue AWS. |
+
+Los seis commits locales de cierre conservan los autores y committers que constan actualmente. En ausencia de confirmación individual del desarrollo, no se atribuyen a otro integrante. Si alguien participó solo en revisión, se registra como revisor y no como autor.

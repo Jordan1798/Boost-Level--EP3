@@ -64,6 +64,5 @@ Use la URL local informada por Vite (habitualmente <http://127.0.0.1:5173/>).
 - [Despliegue AWS](docs/DEPLIEGUE_AWS.md)
 - [Primer administrador](docs/PRIMER_ADMIN.md)
 - [Bitácora](docs/BITACORA_COMMITS.md)
-- [Contribuciones](docs/CONTRIBUCIONES.md)
 
 La integración de compras usa pagos simulados. El backend es quien determina precios, descuentos, total y stock. Las credenciales de base de datos, JWT y almacenamiento se configuran en variables de entorno y no forman parte de este repositorio.
